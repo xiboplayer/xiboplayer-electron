@@ -21,6 +21,7 @@ const fs = require('fs');
 const { exec } = require('child_process');
 const { promisify } = require('util');
 const AutoLaunch = require('electron-auto-launch');
+const { isPlayerUrl, isWebUrl, mayRelaxCertificate } = require('./navigation');
 const { watchPage } = require('./page-watch');
 
 const execPromise = promisify(exec);
@@ -423,6 +424,8 @@ const cliDisplayName = parseArgument('display-name');
 if (cliCmsUrl) config.cmsUrl = cliCmsUrl;
 if (cliCmsKey) config.cmsKey = cliCmsKey;
 if (cliDisplayName) config.displayName = cliDisplayName;
+// Fixed for this run: a new serverPort in the settings counts after a restart
+const serverPort = cliPort || config.serverPort;
 
 // GPU selection — must run after config is loaded but before app.whenReady()
 const selectedGPU = setupGPU();
@@ -440,10 +443,6 @@ if (!config.cmsUrl) {
 if (config.cmsUrl && !isWebUrl(config.cmsUrl)) {
   console.error(`[Config] Ignoring cmsUrl, it must start with http:// or https://: ${config.cmsUrl}`);
   config.cmsUrl = '';
-}
-
-function isWebUrl(value) {
-  try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch (_) { return false; }
 }
 
 // Parse --pwa-path=/path/to/dist for local development builds
@@ -491,7 +490,6 @@ async function clearStaleServiceWorker() {
  * Uses @xiboplayer/proxy for CORS proxy routes and PWA static serving.
  */
 async function createExpressServer() {
-  const serverPort = cliPort || config.serverPort;
   const pwaPath = getPwaPath();
 
   console.log(`[Express] PWA path: ${pwaPath}`);
@@ -696,35 +694,26 @@ function createWindow() {
   // Set to false in config.json to enforce strict SSL for all URLs.
   // CMS API calls always require valid certificates regardless of this setting.
   if (config.relaxSslCerts) {
-    const cmsHost = config.cmsUrl ? new URL(config.cmsUrl).host : null;
     const certWarned = new Set(); // Deduplicate: warn once per host
 
     app.on('certificate-error', (event, _webContents, url, error, _certificate, callback) => {
-      try {
-        const urlHost = new URL(url).host;
-        // Never bypass cert errors for CMS or localhost — those must be valid
-        if (cmsHost && urlHost === cmsHost) {
-          callback(false);
-          return;
-        }
-        if (urlHost === 'localhost' || urlHost.startsWith('127.')) {
-          callback(false);
-          return;
-        }
-        // Accept invalid certs for media/stream URLs — warn once per host
-        event.preventDefault();
-        callback(true);
-
-        if (!certWarned.has(urlHost)) {
-          certWarned.add(urlHost);
-          console.warn(`[Security] Accepted invalid certificate for media URL: ${url} (${error})`);
-          // Notify renderer to show warning in overlay
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('cert-warning', { url, host: urlHost, error });
-          }
-        }
-      } catch {
+      // config.cmsUrl is read each time: it changes when the player is set up
+      if (!mayRelaxCertificate(url, config.cmsUrl)) {
         callback(false);
+        return;
+      }
+      // Accept invalid certs for media/stream URLs — warn once per host
+      event.preventDefault();
+      callback(true);
+
+      const urlHost = new URL(url).host;
+      if (!certWarned.has(urlHost)) {
+        certWarned.add(urlHost);
+        console.warn(`[Security] Accepted invalid certificate for media URL: ${url} (${error})`);
+        // Notify renderer to show warning in overlay
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('cert-warning', { url, host: urlHost, error });
+        }
       }
     });
 
@@ -742,9 +731,13 @@ function createWindow() {
   });
 
   // ─── Auto-approve permissions (no dialogs in kiosk mode) ─────────────
-  mainWindow.webContents.session.setPermissionRequestHandler((_webContents, permission, callback) => {
-    const allowed = ['geolocation', 'notifications', 'media', 'mediaKeySystem', 'fullscreen'];
-    callback(allowed.includes(permission));
+  // Camera, microphone and location only for the player itself, not for the
+  // web sites a layout shows.
+  mainWindow.webContents.session.setPermissionRequestHandler((_webContents, permission, callback, details) => {
+    const forAnySite = ['mediaKeySystem', 'fullscreen'];
+    const forPlayer = ['geolocation', 'notifications', 'media'];
+    callback(forAnySite.includes(permission)
+      || (forPlayer.includes(permission) && isPlayerUrl(details?.requestingUrl, serverPort)));
   });
 
   // ─── Auto-approve screen capture (no permission dialog) ──────────────
@@ -790,7 +783,6 @@ function createWindow() {
 
   // Load PWA from local server at /player/
   // In dev mode, enable DEBUG logging via URL param (logger defaults to WARNING)
-  const serverPort = cliPort || config.serverPort;
   const logLevel = isDev ? 'DEBUG' : (config.logLevel || '');
   const logParam = logLevel ? `?logLevel=${logLevel}` : '';
   const url = `http://localhost:${serverPort}/player/${logParam}`;
@@ -825,19 +817,24 @@ function createWindow() {
   // ─── Navigation protection ─────────────────────────────────────────
   // Allow navigation within the local server (including setup.html, index.html)
   // Block navigation to external URLs
-  mainWindow.webContents.on('will-navigate', (event, navUrl) => {
-    const serverPort = cliPort || config.serverPort;
-    const allowedOrigin = `http://localhost:${serverPort}`;
-
-    if (!navUrl.startsWith(allowedOrigin)) {
-      console.log('[Window] Blocked navigation to:', navUrl);
-      event.preventDefault();
-    }
+  const blockForeign = (event, navUrl) => {
+    if (isPlayerUrl(navUrl, serverPort)) return;
+    console.log('[Window] Blocked navigation to:', navUrl);
+    event.preventDefault();
+  };
+  mainWindow.webContents.on('will-navigate', blockForeign);
+  // Redirects inside a web page widget are its own business
+  mainWindow.webContents.on('will-redirect', (event) => {
+    if (event.isMainFrame) blockForeign(event, event.url);
   });
 
-  // Handle new window requests (open in default browser)
+  // New windows never open. Outside kiosk mode a web link goes to the browser.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    require('electron').shell.openExternal(url);
+    if ((isDev || !kioskMode) && isWebUrl(url)) {
+      require('electron').shell.openExternal(url);
+    } else {
+      console.log('[Window] Blocked new window:', url);
+    }
     return { action: 'deny' };
   });
 
@@ -1066,12 +1063,24 @@ function setupKeyboardShortcuts() {
   });
 }
 
+/** Accept messages only from the player's own page */
+function fromPlayer(name, handler) {
+  return (event, ...args) => {
+    if (isPlayerUrl(event.senderFrame?.url, serverPort)) return handler(event, ...args);
+    console.warn(`[IPC] Refused ${name} from ${event.senderFrame?.url}`);
+    return null;
+  };
+}
+
 /**
  * Setup IPC handlers for communication with the renderer process
  */
 function setupIpcHandlers() {
+  const handle = (name, handler) => ipcMain.handle(name, fromPlayer(name, handler));
+  const on = (name, handler) => ipcMain.on(name, fromPlayer(name, handler));
+
   // Get Electron-side configuration
-  ipcMain.handle('get-config', () => {
+  handle('get-config', () => {
     return {
       cmsUrl: config.cmsUrl,
       serverPort: config.serverPort,
@@ -1079,7 +1088,7 @@ function setupIpcHandlers() {
   });
 
   // Set Electron-side configuration (persists to config.json)
-  ipcMain.handle('set-config', (_event, updates) => {
+  handle('set-config', (_event, updates) => {
     const allowed = ['cmsUrl', 'cmsKey', 'displayName', 'serverPort', 'sync', 'apiClientId', 'apiClientSecret'];
     const filtered = {};
     for (const key of allowed) {
@@ -1094,7 +1103,7 @@ function setupIpcHandlers() {
   });
 
   // Get system information for hardware key generation
-  ipcMain.handle('get-system-info', () => {
+  handle('get-system-info', () => {
     const os = require('os');
     // Skip virtual/tunnel interfaces — only real LAN adapters
     const skipIfaceRe = /^(lo|wg|tun|tap|docker|br-|veth|podman|virbr)/;
@@ -1129,7 +1138,7 @@ function setupIpcHandlers() {
   // Capture screenshot using Electron's native API
   // Much better than html2canvas: captures everything including video frames,
   // composited layers, WebGL, etc. with zero DOM manipulation.
-  ipcMain.handle('capture-screenshot', async () => {
+  handle('capture-screenshot', async () => {
     if (!mainWindow || mainWindow.isDestroyed()) {
       return null;
     }
@@ -1146,13 +1155,13 @@ function setupIpcHandlers() {
   });
 
   // Get app version
-  ipcMain.handle('get-version', () => {
+  handle('get-version', () => {
     return APP_VERSION;
   });
 
   // Execute shell command (CMS widget/display commands)
   // commandString arrives in CMS format: "shell|actual_command" or bare "actual_command"
-  ipcMain.handle('execute-shell-command', async (_event, { commandString }) => {
+  handle('execute-shell-command', async (_event, { commandString }) => {
     if (!config.allowShellCommands) {
       console.warn('[Shell] Shell commands disabled (set allowShellCommands: true)');
       return { success: false, reason: 'Shell commands disabled' };
@@ -1178,14 +1187,14 @@ function setupIpcHandlers() {
   });
 
   // Reload the player
-  ipcMain.on('reload-player', () => {
+  on('reload-player', () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.reload();
     }
   });
 
   // Restart the application
-  ipcMain.on('restart-app', () => {
+  on('restart-app', () => {
     app.relaunch();
     app.isQuitting = true;
     app.quit();
