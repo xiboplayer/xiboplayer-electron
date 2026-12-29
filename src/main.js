@@ -69,6 +69,37 @@ app.setPath('userData', path.join(app.getPath('appData'), 'xiboplayer', instance
 const dataHome = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
 app.setPath('sessionData', path.join(dataHome, 'xiboplayer', instanceSuffix));
 
+/**
+ * Is another copy using this instance's folders?
+ * The lock is also refused for a leftover file from before a power cut on a
+ * machine that has since changed its host name. Give way only to a process
+ * that is really there; the server port still keeps two copies apart.
+ */
+function otherCopyRunning() {
+  if (app.requestSingleInstanceLock()) return false;
+  try {
+    const lock = fs.readlinkSync(path.join(app.getPath('userData'), 'SingletonLock'));
+    const [, host, pid] = lock.match(/^(.*)-(\d+)$/);
+    if (host !== os.hostname()) return false;
+    process.kill(Number(pid), 0);
+    return true;
+  } catch (err) {
+    return err.code === 'EPERM';
+  }
+}
+
+// Before anything is read or cleared in those folders
+if (otherCopyRunning()) {
+  console.error('[App] Another copy of this instance is already running');
+  app.exit(1);
+  return;
+}
+app.on('second-instance', () => {
+  if (!mainWindow) return;
+  mainWindow.show();
+  mainWindow.focus();
+});
+
 // ─── GPU Detection & Selection ──────────────────────────────────────
 // Detect available GPUs via /sys/class/drm and select the best one.
 // Override: --gpu=nvidia|intel|amd|auto|/dev/dri/renderDNNN, config.gpu, XIBO_GPU env
@@ -505,29 +536,35 @@ async function createExpressServer() {
 
   // Start server — bind to 0.0.0.0 when sync lead so followers on LAN can reach the relay
   const listenAddress = config.listenAddress || (config.sync?.isLead ? '0.0.0.0' : 'localhost');
-  expressServer = expressApp.listen(serverPort, listenAddress, () => {
-    console.log(`[Express] Server running on http://${listenAddress}:${serverPort}`);
-    attachSyncRelay(expressServer, { secret: config.sync?.cmsKey || config.cmsKey });
-
-    // Advertise sync relay via mDNS if this is a lead
-    if (config.sync?.isLead && config.sync?.syncGroupId) {
-      advertiseSyncService({ port: serverPort, syncGroupId: String(config.sync.syncGroupId), displayId: config.hardwareKey || 'unknown' });
-      console.log(`[Express] mDNS: advertising sync group ${config.sync.syncGroupId} on port ${serverPort}`);
-    }
-  });
-
-  expressServer.on('error', (err) => {
+  expressServer = expressApp.listen(serverPort, listenAddress);
+  try {
+    await new Promise((resolve, reject) => {
+      expressServer.once('listening', resolve);
+      expressServer.once('error', reject);
+    });
+  } catch (err) {
     if (err.code === 'EADDRINUSE') {
       console.error(`[Express] Port ${serverPort} is already in use. Try --port=XXXX`);
-      dialog.showErrorBox(
-        'Port in use',
-        `Port ${serverPort} is already in use.\nTry running with --port=XXXX or stop the other process.`
-      );
-      app.quit();
-    } else {
-      console.error('[Express] Server error:', err);
+      // The box waits for a click, so only where somebody can give one
+      if (isDev) {
+        dialog.showErrorBox(
+          'Port in use',
+          `Port ${serverPort} is already in use.\nTry running with --port=XXXX or stop the other process.`
+        );
+      }
     }
-  });
+    throw err;
+  }
+  expressServer.on('error', (err) => console.error('[Express] Server error:', err));
+
+  console.log(`[Express] Server running on http://${listenAddress}:${serverPort}`);
+  attachSyncRelay(expressServer, { secret: config.sync?.cmsKey || config.cmsKey });
+
+  // Advertise sync relay via mDNS if this is a lead
+  if (config.sync?.isLead && config.sync?.syncGroupId) {
+    advertiseSyncService({ port: serverPort, syncGroupId: String(config.sync.syncGroupId), displayId: config.hardwareKey || 'unknown' });
+    console.log(`[Express] mDNS: advertising sync group ${config.sync.syncGroupId} on port ${serverPort}`);
+  }
 
   return serverPort;
 }
