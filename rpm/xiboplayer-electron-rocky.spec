@@ -172,6 +172,8 @@ if [ "$1" -eq 0 ]; then
 fi
 
 %postun
+# After an update a running player must not go on with the old version
+%systemd_user_postun_with_restart %{name}.service
 if [ $1 -eq 0 ] ; then
     touch --no-create %{_datadir}/icons/hicolor &>/dev/null
     gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :
