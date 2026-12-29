@@ -21,7 +21,7 @@ Production-ready Electron kiosk application that wraps the Xibo PWA player for e
 - **Video wall support** - Synchronized layout transitions across multiple displays with <8ms precision
 - **Lead/follower architecture** - CMS assigns roles via sync groups
 - **12 choreography effects** - Diagonal cascade, wave sweep, center-out, and more
-- **WebSocket relay** - Token-authenticated LAN sync on the lead's HTTP port
+- **WebSocket relay** - Token-authenticated LAN sync on the lead, on the port set in the CMS sync group (default 9590)
 - **Offline LAN sync** - Persisted config enables sync without CMS connectivity
 - **Multi-instance support** - Run multiple displays on the same machine (`--instance=NAME`)
 

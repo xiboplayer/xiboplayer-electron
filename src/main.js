@@ -24,6 +24,7 @@ const AutoLaunch = require('electron-auto-launch');
 const { parseCommand } = require('./commands');
 const { isPlayerUrl, isWebUrl, mayRelaxCertificate } = require('./navigation');
 const { watchPage } = require('./page-watch');
+const { createSyncRelay, relayPort } = require('./sync-relay');
 
 const execPromise = promisify(exec);
 const os = require('os');
@@ -413,6 +414,7 @@ const autoLauncher = new AutoLaunch({
 let mainWindow = null;
 let tray = null;
 let expressServer = null;
+let syncRelay = null;
 let powerSaveBlockerId = null;
 const isDev = process.argv.includes('--dev');
 const noKiosk = process.argv.includes('--no-kiosk');
@@ -537,8 +539,10 @@ async function createExpressServer() {
     allowShellCommands: !!config.allowShellCommands,
   });
 
-  // Start server — bind to 0.0.0.0 when sync lead so followers on LAN can reach the relay
-  const listenAddress = config.listenAddress || (config.sync?.isLead ? '0.0.0.0' : 'localhost');
+  // Start server. A sync lead's relay has its own port (see applySyncSettings);
+  // only when the group uses this very port must the server be on the network.
+  const relayHere = config.sync?.isLead && relayPort(config.sync, serverPort) === null;
+  const listenAddress = config.listenAddress || (relayHere ? '0.0.0.0' : 'localhost');
   expressServer = expressApp.listen(serverPort, listenAddress);
   try {
     await new Promise((resolve, reject) => {
@@ -563,13 +567,29 @@ async function createExpressServer() {
   console.log(`[Express] Server running on http://${listenAddress}:${serverPort}`);
   attachSyncRelay(expressServer, { secret: config.sync?.cmsKey || config.cmsKey });
 
+  syncRelay = createSyncRelay(attachSyncRelay);
+  await applySyncSettings();
+
   // Advertise sync relay via mDNS if this is a lead
   if (config.sync?.isLead && config.sync?.syncGroupId) {
-    advertiseSyncService({ port: serverPort, syncGroupId: String(config.sync.syncGroupId), displayId: config.hardwareKey || 'unknown' });
-    console.log(`[Express] mDNS: advertising sync group ${config.sync.syncGroupId} on port ${serverPort}`);
+    const port = relayPort(config.sync, serverPort) ?? serverPort;
+    advertiseSyncService({ port, syncGroupId: String(config.sync.syncGroupId), displayId: config.hardwareKey || 'unknown' });
+    console.log(`[Express] mDNS: advertising sync group ${config.sync.syncGroupId} on port ${port}`);
   }
 
   return serverPort;
+}
+
+/**
+ * Start, move or stop the sync relay to match the settings. The CMS can make
+ * this player the lead of a group, or change the group, at any time.
+ */
+async function applySyncSettings() {
+  const port = relayPort(config.sync, serverPort);
+  await syncRelay.apply(port, config.sync?.cmsKey || config.cmsKey);
+  if (config.sync?.isLead && port === null && expressServer.address()?.address !== '0.0.0.0') {
+    console.warn(`[Sync] The group uses port ${serverPort}; restart the player to open it to the other screens`);
+  }
 }
 
 // ─── Start-up failures ──────────────────────────────────────────────
@@ -1099,6 +1119,7 @@ function setupIpcHandlers() {
       saveConfig(filtered);
       // Names only: several values are secret, some of them inside `sync`
       console.log('[Config] Configuration updated:', Object.keys(filtered).join(', '));
+      applySyncSettings();
     }
     return true;
   });
@@ -1270,6 +1291,7 @@ app.on('will-quit', () => {
   if (expressServer) {
     expressServer.close();
   }
+  syncRelay?.stop();
 });
 
 /**
