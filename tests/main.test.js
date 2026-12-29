@@ -41,21 +41,23 @@ describe('settings sent by the page', () => {
 describe('responses from other servers', () => {
   it('get one set of CORS headers, and failed preflights pass', async () => {
     const run = await runMain({
-      steps: async ({ started }) => {
+      steps: async ({ started, player }) => {
         const { handlers } = await started();
         const answer = (details) => new Promise((resolve) => { handlers.headers(details, resolve); });
         return {
           get: await answer({ method: 'GET', statusCode: 404, responseHeaders: { 'access-control-allow-origin': ['https://a.example'], etag: ['x'] } }),
           preflight: await answer({ method: 'OPTIONS', statusCode: 405 }),
+          own: await answer({ method: 'GET', statusCode: 200, url: `${player}/player/`, responseHeaders: { etag: ['x'] } }),
         };
       },
     });
-    const { get, preflight } = run.result;
+    const { get, preflight, own } = run.result;
     expect(get.statusLine).toBeUndefined();
     expect(get.responseHeaders).toMatchObject({ 'Access-Control-Allow-Origin': ['*'], etag: ['x'] });
     expect(get.responseHeaders).not.toHaveProperty('access-control-allow-origin');
     expect(get.responseHeaders['Access-Control-Allow-Headers'][0]).toMatch(/SOAPAction.*Authorization/);
     expect(preflight.statusLine).toBe('HTTP/1.1 200 OK');
+    expect(own).toEqual({}); // the player's own server is left as it answers
   });
 });
 

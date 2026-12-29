@@ -23,7 +23,7 @@ const { promisify } = require('util');
 const AutoLaunch = require('electron-auto-launch');
 const { parseCommand } = require('./commands');
 const { loadConfigFile, writeConfigFile } = require('./config-file');
-const { isPlayerUrl, isWebUrl, mayRelaxCertificate } = require('./navigation');
+const { isPlayerServer, isPlayerUrl, isWebUrl, mayRelaxCertificate } = require('./navigation');
 const { watchPage } = require('./page-watch');
 const { createSyncRelay, relayPort } = require('./sync-relay');
 
@@ -685,6 +685,12 @@ function createWindow() {
   );
 
   mainWindow.webContents.session.webRequest.onHeadersReceived((details, callback) => {
+    // The player's own server decides itself who may read its answers
+    if (isPlayerServer(details.url, serverPort)) {
+      callback({});
+      return;
+    }
+
     const headers = details.responseHeaders || {};
 
     // Remove any existing CORS headers to prevent duplication

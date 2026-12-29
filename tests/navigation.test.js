@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2024-2026 Pau Aliagas <pau@xiboplayer.org>
 import { describe, it, expect } from 'vitest';
-import { isPlayerUrl, isWebUrl, mayRelaxCertificate } from '../src/navigation.js';
+import { isPlayerServer, isPlayerUrl, isWebUrl, mayRelaxCertificate } from '../src/navigation.js';
 import { runMain } from './helpers/run-main.js';
 
 describe('addresses', () => {
@@ -16,6 +16,19 @@ describe('addresses', () => {
     [undefined, false],
   ])('%s is the player: %s', (url, expected) => {
     expect(isPlayerUrl(url, 8765)).toBe(expected);
+  });
+
+  it.each([
+    ['http://localhost:8765/config', true],
+    ['http://127.0.0.1:8765/config', true],
+    ['http://[::1]:8765/config', true],
+    ['http://0.0.0.0:8765/config', true],
+    ['http://localhost:8080/', false], // a CMS on the same machine
+    ['https://cms.example:8765/', false],
+    ['http://cms.example:8765/', false],
+    [undefined, false],
+  ])('%s is the player server: %s', (url, expected) => {
+    expect(isPlayerServer(url, 8765)).toBe(expected);
   });
 
   it('knows the player on the default web port', () => {
