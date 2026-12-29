@@ -18,7 +18,7 @@
 const { app, BrowserWindow, ipcMain, powerSaveBlocker, Menu, Tray, dialog, nativeImage, desktopCapturer } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { exec } = require('child_process');
+const { exec, execFile } = require('child_process');
 const { promisify } = require('util');
 const AutoLaunch = require('electron-auto-launch');
 const { parseCommand } = require('./commands');
@@ -28,6 +28,7 @@ const { watchPage } = require('./page-watch');
 const { createSyncRelay, relayPort } = require('./sync-relay');
 
 const execPromise = promisify(exec);
+const execFilePromise = promisify(execFile);
 const os = require('os');
 
 /**
@@ -74,29 +75,49 @@ app.setPath('userData', path.join(app.getPath('appData'), 'xiboplayer', instance
 const dataHome = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
 app.setPath('sessionData', path.join(dataHome, 'xiboplayer', instanceSuffix));
 
-/**
- * Is another copy using this instance's folders?
- * The lock is also refused for a leftover file from before a power cut on a
- * machine that has since changed its host name. Give way only to a process
- * that is really there; the server port still keeps two copies apart.
- */
-function otherCopyRunning() {
-  if (app.requestSingleInstanceLock()) return false;
+// Did systemd start this very process? Then it also starts the next one.
+const startedBySystemd = process.env.SYSTEMD_EXEC_PID === String(process.pid);
+
+function isAlive(pid) {
   try {
-    const lock = fs.readlinkSync(path.join(app.getPath('userData'), 'SingletonLock'));
-    const [, host, pid] = lock.match(/^(.*)-(\d+)$/);
-    if (host !== os.hostname()) return false;
-    process.kill(Number(pid), 0);
+    process.kill(pid, 0);
     return true;
   } catch (err) {
     return err.code === 'EPERM';
   }
 }
 
+/**
+ * Process id of another copy that uses this instance's folders, or null.
+ * The lock is also refused for a leftover file from before a power cut on a
+ * machine that has since changed its host name. Give way only to a process
+ * that is really there; the server port still keeps two copies apart.
+ */
+function findOtherCopy() {
+  if (app.requestSingleInstanceLock()) return null;
+  try {
+    const lock = fs.readlinkSync(path.join(app.getPath('userData'), 'SingletonLock'));
+    const [, host, pid] = lock.match(/^(.*)-(\d+)$/);
+    return host === os.hostname() && isAlive(Number(pid)) ? Number(pid) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 // Before anything is read or cleared in those folders
-if (otherCopyRunning()) {
-  console.error('[App] Another copy of this instance is already running');
-  app.exit(1);
+const otherCopy = findOtherCopy();
+if (otherCopy) {
+  console.error(`[App] Another copy of this instance is already running (process ${otherCopy})`);
+  if (startedBySystemd) {
+    // An exit now would only bring the next try, every few seconds for as long
+    // as the other copy runs. Wait for its end and let systemd start afresh.
+    console.log('[App] Waiting to take over from it');
+    setInterval(() => {
+      if (!isAlive(otherCopy)) app.exit(1);
+    }, 5000);
+  } else {
+    app.exit(1);
+  }
   return;
 }
 app.on('second-instance', () => {
@@ -611,8 +632,7 @@ function failStart(err) {
 /** Start the player again after it has been running */
 function restartPlayer(why) {
   console.error('[App] Restarting the player:', why);
-  // systemd does it when it started this very process
-  if (process.env.SYSTEMD_EXEC_PID !== String(process.pid)) app.relaunch();
+  if (!startedBySystemd) app.relaunch();
   app.exit(1);
 }
 
@@ -1018,8 +1038,9 @@ function createSystemTray() {
       label: 'Auto-start on Boot',
       type: 'checkbox',
       checked: config.autoLaunch,
-      click: (menuItem) => {
-        toggleAutoLaunch(menuItem.checked);
+      click: async (menuItem) => {
+        menuItem.checked = await toggleAutoLaunch(menuItem.checked);
+        tray.setContextMenu(contextMenu); // shows the change on Linux
       },
     },
     { type: 'separator' },
@@ -1036,22 +1057,43 @@ function createSystemTray() {
   tray.setToolTip(`xiboplayer v${APP_VERSION}`);
 }
 
+/** Is the systemd service of one of our packages (RPM, DEB) enabled? */
+async function isServiceEnabled() {
+  const enabled = await Promise.all(['xiboplayer-electron.service', 'xiboplayer.service'].map((unit) => (
+    execFilePromise('systemctl', ['--user', 'is-enabled', unit], { timeout: 5000 }).then(() => true, () => false)
+  )));
+  return enabled.includes(true);
+}
+
+/**
+ * Start the player at login, unless the systemd service does: two copies
+ * would compete for the screen.
+ * @returns {Promise<boolean>} whether the login entry is there
+ */
+async function enableAutoLaunch() {
+  if (await isServiceEnabled()) {
+    await autoLauncher.disable(); // it may be there from before
+    console.log('[AutoLaunch] Not used: the systemd service starts the player');
+    return false;
+  }
+  await autoLauncher.enable();
+  return true;
+}
+
 /**
  * Toggle auto-launch on system boot
+ * @returns {Promise<boolean>} the new state
  */
 async function toggleAutoLaunch(enable) {
   try {
-    if (enable) {
-      await autoLauncher.enable();
-      saveConfig({ autoLaunch: true });
-      console.log('[AutoLaunch] Enabled');
-    } else {
-      await autoLauncher.disable();
-      saveConfig({ autoLaunch: false });
-      console.log('[AutoLaunch] Disabled');
-    }
+    const enabled = enable && await enableAutoLaunch();
+    if (!enable) await autoLauncher.disable();
+    saveConfig({ autoLaunch: enabled });
+    console.log(`[AutoLaunch] ${enabled ? 'Enabled' : 'Disabled'}`);
+    return enabled;
   } catch (error) {
     console.error('[AutoLaunch] Error:', error);
+    return !enable;
   }
 }
 
@@ -1283,7 +1325,7 @@ app.whenReady().then(async () => {
   // Setup auto-launch if enabled
   if (config.autoLaunch) {
     try {
-      await autoLauncher.enable();
+      await enableAutoLaunch();
     } catch (err) {
       console.warn('[AutoLaunch] Failed to enable:', err.message);
     }

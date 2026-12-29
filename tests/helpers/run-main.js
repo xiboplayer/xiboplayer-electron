@@ -36,6 +36,8 @@ const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : nu
  * @param {number} [o.speed] - divide every timer delay by this
  * @param {boolean} [o.lock] - false: another copy holds the instance lock
  * @param {{ ramGB: number, cpus: number }} [o.machine] - pretend to run on this machine
+ * @param {boolean} [o.bySystemd] - started by systemd
+ * @param {string} [o.service] - systemd user service that is enabled
  * @param {boolean} [o.captureHangs] - screenshots never return
  * @param {Function} [o.steps] - async function run in the child once main.js is loaded.
  *   It is sent as text, so it can use only its argument (pass data in `arg`).
@@ -50,6 +52,10 @@ export async function runMain(o = {}) {
     const pwa = path.join(dir, 'pwa');
     fs.mkdirSync(pwa);
     fs.writeFileSync(path.join(pwa, 'index.html'), '<html><head></head><body>player</body></html>');
+    // A stand-in for systemctl: the outcome must not depend on this machine
+    const bin = path.join(dir, 'bin');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, 'systemctl'), `#!/bin/sh\n[ "$*" = "--user is-enabled ${o.service}" ]\n`, { mode: 0o755 });
     const configDir = path.join(dir, 'config/xiboplayer/electron');
     const configFile = path.join(configDir, 'config.json');
     fs.mkdirSync(configDir, { recursive: true });
@@ -62,12 +68,12 @@ export async function runMain(o = {}) {
 
     const proc = spawn(process.execPath, [child], {
       env: {
-        PATH: process.env.PATH, HOME: dir,
+        PATH: `${bin}:${process.env.PATH}`, HOME: dir,
         XDG_CONFIG_HOME: path.join(dir, 'config'), XDG_DATA_HOME: path.join(dir, 'data'),
         ...o.env,
         RUN_MAIN_OPTIONS: JSON.stringify({
           args: [...(o.args || []), `--pwa-path=${pwa}`, `--port=${port}`],
-          port, speed: o.speed, lock: o.lock, captureHangs: o.captureHangs, machine: o.machine, arg: o.arg,
+          port, speed: o.speed, lock: o.lock, captureHangs: o.captureHangs, machine: o.machine, bySystemd: o.bySystemd, arg: o.arg,
           steps: String(o.steps || (async ({ started }) => { await started(); })),
         }),
       },

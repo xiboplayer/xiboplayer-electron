@@ -10,6 +10,7 @@ const path = require('node:path');
 const { EventEmitter } = require('node:events');
 
 const opts = JSON.parse(process.env.RUN_MAIN_OPTIONS);
+if (opts.bySystemd) process.env.SYSTEMD_EXEC_PID = String(process.pid);
 const mainJs = path.join(__dirname, '../../src/main.js');
 process.argv = [process.argv[0], mainJs, ...opts.args];
 
@@ -29,7 +30,7 @@ if (opts.machine) {
   os.cpus = () => Array(opts.machine.cpus).fill({});
 }
 
-const calls = { exit: null, quit: 0, relaunches: 0, dialogs: [], openExternal: [], loads: [], reloads: 0, shown: 0, killed: 0, sent: [], js: [], switches: {}, result: undefined };
+const calls = { exit: null, quit: 0, relaunches: 0, autoLaunch: null, dialogs: [], openExternal: [], loads: [], reloads: 0, shown: 0, killed: 0, sent: [], js: [], switches: {}, result: undefined };
 process.on('exit', (code) => {
   fs.writeSync(1, `\nRESULT:${JSON.stringify({ ...calls, code })}\n`);
 });
@@ -94,12 +95,13 @@ class BrowserWindow extends EventEmitter {
   static getAllWindows() { return win ? [win] : []; }
 }
 
+let trayMenu;
 const electron = {
   app, BrowserWindow,
   ipcMain: { handle: (n, f) => { ipc[n] = f; }, on: (n, f) => { ipc[n] = f; }, removeAllListeners() {} },
   powerSaveBlocker: { start: () => 1, stop() {} },
   Menu: { buildFromTemplate: (t) => t, setApplicationMenu() {} },
-  Tray: class { setContextMenu() {} setToolTip() {} },
+  Tray: class { setContextMenu(menu) { this.menu = trayMenu = menu; } setToolTip() {} },
   dialog: { showErrorBox: (title) => { calls.dialogs.push(title); } },
   shell: { openExternal: (url) => { calls.openExternal.push(url); } },
   desktopCapturer: { getSources: async () => [] },
@@ -108,7 +110,7 @@ const electron = {
 const load = Module._load;
 Module._load = function (request, ...rest) {
   if (request === 'electron') return electron;
-  if (request === 'electron-auto-launch') return class { async enable() {} async disable() {} };
+  if (request === 'electron-auto-launch') return class { async enable() { calls.autoLaunch = true; } async disable() { calls.autoLaunch = false; } };
   return load.call(this, request, ...rest);
 };
 
@@ -129,7 +131,7 @@ require(mainJs);
   // An IPC event as sent by the player page itself
   const fromPlayer = { senderFrame: { url: `${player}/player/` } };
   calls.result = await steps({
-    app, ipc, calls, wait, until, player, fromPlayer, arg: opts.arg,
+    app, ipc, calls, wait, until, player, trayItem: (label) => trayMenu.find((item) => item.label === label), fromPlayer, arg: opts.arg,
     window: () => until(() => win).then(() => win),
     started: () => until(() => win && ipc['get-version']).then(() => win),
   });

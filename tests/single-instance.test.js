@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2024-2026 Pau Aliagas <pau@xiboplayer.org>
 import { describe, it, expect } from 'vitest';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -40,6 +41,22 @@ describe('two copies', () => {
     expect(run.exit).toBe(1);
     expect(run.output).toContain('already running');
     expect(run.output).not.toContain('cleared stale session data');
+  });
+
+  it('waits for the end of the running copy when systemd started it', async () => {
+    const other = spawn('sleep', ['60']);
+    const options = {
+      lock: false, bySystemd: true, speed: 100,
+      before: lockedBy(`${os.hostname()}-${other.pid}`),
+      steps: async ({ wait }) => { await wait(1500); },
+    };
+    const during = await runMain(options);
+    expect(during.exit).toBeNull();
+    expect(during.loads).toEqual([]);
+
+    setTimeout(() => other.kill(), 500);
+    const after = await runMain(options);
+    expect(after.exit).toBe(1); // systemd starts the player again, now with the lock free
   });
 
   it('starts despite a lock left behind by a process that is gone', async () => {
