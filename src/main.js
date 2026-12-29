@@ -362,7 +362,7 @@ try {
     try {
       const sysConfig = fs.readFileSync(SYSTEM_CONFIG, 'utf8');
       fs.mkdirSync(path.dirname(configFilePath), { recursive: true });
-      fs.writeFileSync(configFilePath, sysConfig);
+      fs.writeFileSync(configFilePath, sysConfig, { mode: 0o600 });
       Object.assign(config, JSON.parse(sysConfig));
       console.log(`[Config] Created ${configFilePath} from ${SYSTEM_CONFIG}`);
     } catch (_) {
@@ -372,6 +372,9 @@ try {
     console.warn(`[Config] Failed to read config.json: ${err.message}`);
   }
 }
+
+// The file holds the CMS key: close files written before to other users too
+try { fs.chmodSync(configFilePath, 0o600); } catch (_) { /* no file yet */ }
 
 /**
  * Save updates to config.json — only persists keys already on disk
@@ -383,7 +386,7 @@ function saveConfig(updates) {
   Object.assign(existing, updates);
   // Ensure the config directory exists
   fs.mkdirSync(path.dirname(configFilePath), { recursive: true });
-  fs.writeFileSync(configFilePath, JSON.stringify(existing, null, 2));
+  fs.writeFileSync(configFilePath, JSON.stringify(existing, null, 2), { mode: 0o600 });
   Object.assign(config, updates);
 }
 
@@ -1084,11 +1087,8 @@ function setupIpcHandlers() {
     }
     if (Object.keys(filtered).length > 0) {
       saveConfig(filtered);
-      const REDACT = new Set(['cmsKey', 'apiClientSecret']);
-      const safe = Object.fromEntries(
-        Object.entries(filtered).map(([k, v]) => [k, REDACT.has(k) ? '[REDACTED]' : v])
-      );
-      console.log('[Config] Configuration updated:', safe);
+      // Names only: several values are secret, some of them inside `sync`
+      console.log('[Config] Configuration updated:', Object.keys(filtered).join(', '));
     }
     return true;
   });
@@ -1163,13 +1163,16 @@ function setupIpcHandlers() {
     const cmd = commandString.includes('|') ? commandString.split('|').slice(1).join('|') : commandString;
     if (!cmd) return { success: false, reason: 'Empty command after prefix strip' };
 
-    console.log('[Shell] Executing:', cmd);
+    // Commands and their output can hold passwords: log only the program
+    const program = cmd.trim().split(/\s+/)[0];
+    const label = program.includes('=') ? '(command)' : program;
+    console.log('[Shell] Executing:', label);
     try {
       const { stdout, stderr } = await execPromise(cmd, { timeout: 30000 });
-      console.log('[Shell] OK:', stdout.trim());
+      console.log('[Shell] OK:', label);
       return { success: true, stdout: stdout.trim(), stderr: stderr.trim() };
     } catch (error) {
-      console.error('[Shell] Failed:', error.message);
+      console.error('[Shell] Failed:', label, error.signal || `exit code ${error.code}`);
       return { success: false, reason: error.message };
     }
   });
