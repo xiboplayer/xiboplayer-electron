@@ -8,6 +8,9 @@ dist-packages/
 out/
 deb-pkg/
 
+# Test output
+test-results/
+
 # Logs
 *.log
 npm-debug.log*

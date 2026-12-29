@@ -20,7 +20,13 @@ for (const name of ['setTimeout', 'setInterval']) {
   globalThis[name] = (fn, ms, ...rest) => real(fn, (ms || 0) / speed, ...rest);
 }
 
-const calls = { exit: null, quit: 0, relaunches: 0, dialogs: [], openExternal: [], loads: [], reloads: 0, shown: 0, killed: 0, sent: [], js: [], result: undefined };
+if (opts.machine) {
+  const os = require('node:os');
+  os.totalmem = () => opts.machine.ramGB * 1024 ** 3;
+  os.cpus = () => Array(opts.machine.cpus).fill({});
+}
+
+const calls = { exit: null, quit: 0, relaunches: 0, dialogs: [], openExternal: [], loads: [], reloads: 0, shown: 0, killed: 0, sent: [], js: [], switches: {}, result: undefined };
 process.on('exit', (code) => {
   fs.writeSync(1, `\nRESULT:${JSON.stringify({ ...calls, code })}\n`);
 });
@@ -36,7 +42,7 @@ const app = Object.assign(new EventEmitter(), {
   relaunch: () => { calls.relaunches++; },
   requestSingleInstanceLock: () => opts.lock !== false,
   disableDomainBlockingFor3DAPIs() {},
-  commandLine: { appendSwitch() {} },
+  commandLine: { appendSwitch: (name, value) => { calls.switches[name] = value ?? true; } },
 });
 
 // Ending the page process is recorded and answered as Electron does

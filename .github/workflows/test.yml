@@ -1,0 +1,26 @@
+name: Test
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      # As in the package builds: at release time the new @xiboplayer/* versions
+      # are not in the lockfile yet
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm test
+      # Reported but not yet required: these need a first run on this runner
+      - run: xvfb-run -a pnpm run test:e2e
+        continue-on-error: true

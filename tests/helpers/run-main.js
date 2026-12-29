@@ -33,6 +33,7 @@ export function freePort() {
  * @param {number} [o.port] - player port
  * @param {number} [o.speed] - divide every timer delay by this
  * @param {boolean} [o.lock] - false: another copy holds the instance lock
+ * @param {{ ramGB: number, cpus: number }} [o.machine] - pretend to run on this machine
  * @param {boolean} [o.captureHangs] - screenshots never return
  * @param {Function} [o.steps] - async function run in the child once main.js is loaded.
  *   It is sent as text, so it can use only its argument (pass data in `arg`).
@@ -60,7 +61,7 @@ export async function runMain(o = {}) {
         ...o.env,
         RUN_MAIN_OPTIONS: JSON.stringify({
           args: [...(o.args || []), `--pwa-path=${pwa}`, `--port=${port}`],
-          port, speed: o.speed, lock: o.lock, captureHangs: o.captureHangs, arg: o.arg,
+          port, speed: o.speed, lock: o.lock, captureHangs: o.captureHangs, machine: o.machine, arg: o.arg,
           steps: String(o.steps || (async ({ started }) => { await started(); })),
         }),
       },
