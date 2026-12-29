@@ -21,6 +21,7 @@ const fs = require('fs');
 const { exec } = require('child_process');
 const { promisify } = require('util');
 const AutoLaunch = require('electron-auto-launch');
+const { parseCommand } = require('./commands');
 const { isPlayerUrl, isWebUrl, mayRelaxCertificate } = require('./navigation');
 const { watchPage } = require('./page-watch');
 
@@ -1166,14 +1167,11 @@ function setupIpcHandlers() {
       console.warn('[Shell] Shell commands disabled (set allowShellCommands: true)');
       return { success: false, reason: 'Shell commands disabled' };
     }
-    if (!commandString) return { success: false, reason: 'Empty command' };
-
-    // Strip CMS type prefix (e.g., "shell|reboot" → "reboot")
-    const cmd = commandString.includes('|') ? commandString.split('|').slice(1).join('|') : commandString;
-    if (!cmd) return { success: false, reason: 'Empty command after prefix strip' };
+    const { cmd, reason } = parseCommand(commandString);
+    if (!cmd) return { success: false, reason };
 
     // Commands and their output can hold passwords: log only the program
-    const program = cmd.trim().split(/\s+/)[0];
+    const program = cmd.split(/\s+/)[0];
     const label = program.includes('=') ? '(command)' : program;
     console.log('[Shell] Executing:', label);
     try {
