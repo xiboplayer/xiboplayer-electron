@@ -13,6 +13,9 @@ const opts = JSON.parse(process.env.RUN_MAIN_OPTIONS);
 const mainJs = path.join(__dirname, '../../src/main.js');
 process.argv = [process.argv[0], mainJs, ...opts.args];
 
+// Do not stay behind when the test run is gone
+setTimeout(() => process.exit(98), 20000).unref();
+
 // Make long timers testable: a delay of N ms fires after N / speed ms
 const speed = opts.speed || 1;
 for (const name of ['setTimeout', 'setInterval']) {
