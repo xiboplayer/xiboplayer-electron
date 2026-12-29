@@ -860,11 +860,11 @@ function createWindow() {
   });
 
   // Log renderer console output to main process console (useful for debugging)
-  mainWindow.webContents.on('console-message', (_event, level, message, line, sourceId) => {
-    if (isDev || level >= 2) {
+  mainWindow.webContents.on('console-message', ({ level, message }) => {
+    if (isDev || level === 'warning' || level === 'error') {
       // Filter out upstream XMR framework bug: console.debug(event) logs "[object MessageEvent]"
       if (message === '[object MessageEvent]') return;
-      const prefix = level === 3 ? '[Renderer ERROR]' : level === 2 ? '[Renderer WARN]' : '[Renderer]';
+      const prefix = level === 'error' ? '[Renderer ERROR]' : level === 'warning' ? '[Renderer WARN]' : '[Renderer]';
       console.log(`${prefix} ${message}`);
     }
   });
@@ -921,6 +921,10 @@ function setupCursorHiding() {
       });
     `).catch(() => {});
 
+    // A new page has lost the hidden state; without a mouse nothing else restores it
+    cursorHidden = false;
+    cursorCssKey = null;
+    resetCursorTimeout();
   });
 
   ipcMain.on('reset-cursor-timeout', resetCursorTimeout);
@@ -1165,14 +1169,23 @@ function setupIpcHandlers() {
       return null;
     }
 
+    let timer;
     try {
-      const image = await mainWindow.webContents.capturePage();
+      // The page takes no new screenshot until this one is answered
+      const image = await Promise.race([
+        mainWindow.webContents.capturePage(),
+        new Promise((_resolve, reject) => {
+          timer = setTimeout(() => reject(new Error('no picture after 10 s')), 10000);
+        }),
+      ]);
       // Return as JPEG base64 (matches XMDS submitScreenShot format)
       const jpegBuffer = image.toJPEG(80);
       return jpegBuffer.toString('base64');
     } catch (error) {
       console.error('[Screenshot] Capture failed:', error.message);
       return null;
+    } finally {
+      clearTimeout(timer);
     }
   });
 
