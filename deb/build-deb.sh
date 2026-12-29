@@ -89,6 +89,8 @@ After=graphical-session.target
 Wants=graphical-session.target
 PartOf=graphical-session.target
 Documentation=https://github.com/xiboplayer/xiboplayer-electron
+# Never give up: nobody is there to start the player again
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
