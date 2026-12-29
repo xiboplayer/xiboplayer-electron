@@ -7,6 +7,11 @@
 # Also filter the bundled libffmpeg.so (shipped inside the Electron tree).
 %global __requires_exclude ^(libc\\.so\\(\\)|libdl\\.so\\.2|libpthread\\.so\\.0|librt\\.so\\.1|libffmpeg\\.so)
 
+# The bundled libraries are private to Electron. Without this filter the package
+# claims to provide libvulkan.so.1, so dnf does not install vulkan-loader and
+# every GTK 4 program on the machine fails to start.
+%global __provides_exclude_from ^%{_libdir}/xiboplayer-electron/.*$
+
 Name:           xiboplayer-electron
 Version:        0.7.23
 Release:        1%{?dist}
