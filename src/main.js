@@ -22,6 +22,7 @@ const { exec } = require('child_process');
 const { promisify } = require('util');
 const AutoLaunch = require('electron-auto-launch');
 const { parseCommand } = require('./commands');
+const { loadConfigFile, writeConfigFile } = require('./config-file');
 const { isPlayerUrl, isWebUrl, mayRelaxCertificate } = require('./navigation');
 const { watchPage } = require('./page-watch');
 const { createSyncRelay, relayPort } = require('./sync-relay');
@@ -355,24 +356,27 @@ const pwaVersionPath = path.join(configDir, 'xiboplayer', instanceSuffix, '.pwa-
 // Load config: defaults ← system template ← config.json on disk
 const SYSTEM_CONFIG = '/usr/share/xiboplayer-electron/config.json';
 let config = { ...CONFIG_DEFAULTS };
-try {
-  const fileConfig = JSON.parse(fs.readFileSync(configFilePath, 'utf8'));
-  Object.assign(config, fileConfig);
+const stored = loadConfigFile(configFilePath);
+if (stored.source === 'damaged') {
+  // Not an unconfigured player: going on would show the setup page and could
+  // end with the identity of this display lost.
+  console.error(`[App] Not starting: ${configFilePath} is damaged and has no good copy. `
+    + 'The display keeps its identity. Correct the file, or delete it to set the player up again.');
+  app.exit(1);
+  return;
+}
+if (stored.config) {
+  Object.assign(config, stored.config);
   console.log(`[Config] Loaded from ${configFilePath}: cmsUrl=${config.cmsUrl || '(empty)'}`);
-} catch (err) {
-  if (err.code === 'ENOENT') {
-    // First run — copy system default config if available (RPM/DEB install)
-    try {
-      const sysConfig = fs.readFileSync(SYSTEM_CONFIG, 'utf8');
-      fs.mkdirSync(path.dirname(configFilePath), { recursive: true });
-      fs.writeFileSync(configFilePath, sysConfig, { mode: 0o600 });
-      Object.assign(config, JSON.parse(sysConfig));
-      console.log(`[Config] Created ${configFilePath} from ${SYSTEM_CONFIG}`);
-    } catch (_) {
-      // No system config — running from source or dev; use defaults
-    }
-  } else {
-    console.warn(`[Config] Failed to read config.json: ${err.message}`);
+} else {
+  // First run — copy system default config if available (RPM/DEB install)
+  try {
+    const sysConfig = JSON.parse(fs.readFileSync(SYSTEM_CONFIG, 'utf8'));
+    writeConfigFile(configFilePath, sysConfig);
+    Object.assign(config, sysConfig);
+    console.log(`[Config] Created ${configFilePath} from ${SYSTEM_CONFIG}`);
+  } catch (_) {
+    // No system config — running from source or dev; use defaults
   }
 }
 
@@ -384,12 +388,11 @@ try { fs.chmodSync(configFilePath, 0o600); } catch (_) { /* no file yet */ }
  * plus the new keys. Never injects defaults or generated values.
  */
 function saveConfig(updates) {
-  let existing = {};
-  try { existing = JSON.parse(fs.readFileSync(configFilePath, 'utf8')); } catch (_) {}
-  Object.assign(existing, updates);
-  // Ensure the config directory exists
-  fs.mkdirSync(path.dirname(configFilePath), { recursive: true });
-  fs.writeFileSync(configFilePath, JSON.stringify(existing, null, 2), { mode: 0o600 });
+  const { config: onDisk, source } = loadConfigFile(configFilePath);
+  // Damaged while running, without a good copy: go back to what was read at
+  // start. Deleted while running is a reset: do not bring the settings back.
+  const existing = source === 'damaged' ? stored.config : onDisk;
+  writeConfigFile(configFilePath, { ...existing, ...updates });
   Object.assign(config, updates);
 }
 
@@ -436,7 +439,8 @@ const selectedGPU = setupGPU();
 // No CMS URL → unconfigured.
 // Wipe stale session data so the PWA shows the setup screen
 // instead of booting from a ghost config left by a previous session.
-if (!config.cmsUrl) {
+// Only when config.json itself says so, not when it had to be restored.
+if (!config.cmsUrl && stored.source !== 'backup') {
   clearSessionDirectories(app.getPath('sessionData'), ['Local Storage', 'IndexedDB', 'Service Worker', 'Cache', 'Code Cache']);
   console.log('[Config] Unconfigured — cleared stale session data');
 }

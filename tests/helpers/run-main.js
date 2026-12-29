@@ -25,6 +25,8 @@ export function freePort() {
   });
 }
 
+const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
+
 /**
  * @param {Object} o
  * @param {Object|string} [o.config] - config.json content (a string is written as is)
@@ -38,7 +40,8 @@ export function freePort() {
  * @param {Function} [o.steps] - async function run in the child once main.js is loaded.
  *   It is sent as text, so it can use only its argument (pass data in `arg`).
  * @param {Function} [o.before] - called with the folders before the start
- * @returns {Promise<Object>} the recorded calls, exit code, output and config.json
+ * @returns {Promise<Object>} the recorded calls, exit code, output, config.json and
+ *   whether the stored identity of the display is still there
  */
 export async function runMain(o = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xiboplayer-main-'));
@@ -50,6 +53,9 @@ export async function runMain(o = {}) {
     const configDir = path.join(dir, 'config/xiboplayer/electron');
     const configFile = path.join(configDir, 'config.json');
     fs.mkdirSync(configDir, { recursive: true });
+    // Where the page keeps the identity of the display
+    const profile = path.join(dir, 'data/xiboplayer/electron/IndexedDB');
+    fs.mkdirSync(profile, { recursive: true });
     const config = o.config ?? { cmsUrl: 'https://cms.invalid', cmsKey: 'k', displayName: 'd' };
     fs.writeFileSync(configFile, typeof config === 'string' ? config : JSON.stringify(config), { mode: 0o644 });
     o.before?.({ dir, configDir, configFile });
@@ -80,8 +86,10 @@ export async function runMain(o = {}) {
       ...JSON.parse(report[1]),
       port,
       output: output.replace(/\nRESULT:.*\n/, ''),
-      configFile: fs.readFileSync(configFile, 'utf8'),
-      configMode: fs.statSync(configFile).mode & 0o777,
+      configFile: read(configFile),
+      configBackup: read(`${configFile}.bak`),
+      configMode: fs.existsSync(configFile) ? fs.statSync(configFile).mode & 0o777 : null,
+      profileKept: fs.existsSync(profile),
     };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
