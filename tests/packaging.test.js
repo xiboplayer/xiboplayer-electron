@@ -16,4 +16,8 @@ describe.each(packages)('service in %s', (file) => {
     expect(unit).toMatch(/^StartLimitIntervalSec=0$/m);
     expect(unit).not.toMatch(/^StartLimitBurst=/m);
   });
+
+  it('writes no core dumps, which would delay the recovery from a crash', () => {
+    expect(unitOf(file)).toMatch(/^LimitCORE=0$/m);
+  });
 });

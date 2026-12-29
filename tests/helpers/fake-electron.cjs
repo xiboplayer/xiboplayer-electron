@@ -20,7 +20,7 @@ for (const name of ['setTimeout', 'setInterval']) {
   globalThis[name] = (fn, ms, ...rest) => real(fn, (ms || 0) / speed, ...rest);
 }
 
-const calls = { exit: null, quit: 0, dialogs: [], openExternal: [], loads: [], reloads: 0, shown: 0, crashed: 0, sent: [], js: [], result: undefined };
+const calls = { exit: null, quit: 0, relaunches: 0, dialogs: [], openExternal: [], loads: [], reloads: 0, shown: 0, killed: 0, sent: [], js: [], result: undefined };
 process.on('exit', (code) => {
   fs.writeSync(1, `\nRESULT:${JSON.stringify({ ...calls, code })}\n`);
 });
@@ -33,11 +33,21 @@ const app = Object.assign(new EventEmitter(), {
   whenReady: () => Promise.resolve(),
   quit: () => { calls.quit++; process.exit(0); },
   exit: (code) => { calls.exit = code; process.exit(code); },
-  relaunch() {},
+  relaunch: () => { calls.relaunches++; },
   requestSingleInstanceLock: () => opts.lock !== false,
   disableDomainBlockingFor3DAPIs() {},
   commandLine: { appendSwitch() {} },
 });
+
+// Ending the page process is recorded and answered as Electron does
+const PAGE_PID = 4194305;
+const kill = process.kill.bind(process);
+process.kill = (pid, signal) => {
+  if (pid !== PAGE_PID || !signal) return kill(pid, signal);
+  calls.killed++;
+  win.webContents.emit('render-process-gone', {}, { reason: 'killed', exitCode: 9 });
+  return true;
+};
 
 let win;
 class BrowserWindow extends EventEmitter {
@@ -60,10 +70,7 @@ class BrowserWindow extends EventEmitter {
       capturePage: () => opts.captureHangs
         ? new Promise(() => {})
         : Promise.resolve({ toJPEG: () => Buffer.from('jpeg') }),
-      forcefullyCrashRenderer: () => {
-        calls.crashed++;
-        this.webContents.emit('render-process-gone', {}, { reason: 'killed', exitCode: 9 });
-      },
+      getOSProcessId: () => PAGE_PID,
       openDevTools() {},
     });
   }
@@ -80,7 +87,7 @@ class BrowserWindow extends EventEmitter {
 
 const electron = {
   app, BrowserWindow,
-  ipcMain: { handle: (n, f) => { ipc[n] = f; }, on: (n, f) => { ipc[n] = f; } },
+  ipcMain: { handle: (n, f) => { ipc[n] = f; }, on: (n, f) => { ipc[n] = f; }, removeAllListeners() {} },
   powerSaveBlocker: { start: () => 1, stop() {} },
   Menu: { buildFromTemplate: (t) => t, setApplicationMenu() {} },
   Tray: class { setContextMenu() {} setToolTip() {} },

@@ -45,7 +45,15 @@ describe('start-up', () => {
   });
 
   it('exits with an error when nothing appears on the screen in time', async () => {
-    const run = await runMain({ speed: 100, steps: async ({ started, wait }) => { await started(); await wait(2000); } });
+    const run = await runMain({
+      speed: 100,
+      steps: async ({ started, wait }) => {
+        const { webContents } = await started();
+        webContents.emit('did-fail-load', {}, -102, 'ERR', 'http://x/', true);
+        webContents.emit('did-finish-load'); // the browser's error page
+        await wait(2000);
+      },
+    });
     expect(run.exit).toBe(1);
     expect(run.output).toContain('nothing on the screen after 60 s');
   });

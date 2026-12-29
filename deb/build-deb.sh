@@ -101,6 +101,7 @@ Environment=NODE_ENV=production
 TimeoutStopSec=10
 KillMode=mixed
 KillSignal=SIGTERM
+LimitCORE=0
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=xiboplayer

@@ -21,6 +21,7 @@ const fs = require('fs');
 const { exec } = require('child_process');
 const { promisify } = require('util');
 const AutoLaunch = require('electron-auto-launch');
+const { watchPage } = require('./page-watch');
 
 const execPromise = promisify(exec);
 const os = require('os');
@@ -574,10 +575,18 @@ async function createExpressServer() {
 // End the process instead, so that systemd starts it again.
 const START_DEADLINE_MS = 60000;
 let startDeadline = null;
-let pageLoaded = false;
+let page = null;
 
 function failStart(err) {
   console.error('[App] Start-up failed:', err);
+  app.exit(1);
+}
+
+/** Start the player again after it has been running */
+function restartPlayer(why) {
+  console.error('[App] Restarting the player:', why);
+  // systemd does it when it started this very process
+  if (process.env.SYSTEMD_EXEC_PID !== String(process.pid)) app.relaunch();
   app.exit(1);
 }
 
@@ -585,7 +594,7 @@ function failStart(err) {
 function armStartDeadline() {
   clearTimeout(startDeadline);
   startDeadline = setTimeout(() => {
-    if (pageLoaded) {
+    if (page?.isLoaded()) {
       console.warn('[Window] Page loaded but never reported ready, showing it anyway');
       showWindow();
     } else {
@@ -789,11 +798,15 @@ function createWindow() {
   // The proxy injects a <script> into index.html that pre-seeds localStorage
   // before the PWA loads, eliminating the race condition with did-finish-load.
 
-  mainWindow.loadURL(url);
+  page = watchPage(mainWindow, { app, url, checkHeartbeat: !isDev, giveUp: restartPlayer });
+  ipcMain.removeAllListeners('heartbeat');
+  ipcMain.on('heartbeat', page.heartbeat);
+
+  // A failure is handled by the page watch
+  mainWindow.loadURL(url).catch(() => {});
 
   // Show window when ready
   armStartDeadline();
-  mainWindow.webContents.once('did-finish-load', () => { pageLoaded = true; });
   mainWindow.once('ready-to-show', showWindow);
 
   // Let Alt+F4 / window-manager close quit cleanly
@@ -835,20 +848,6 @@ function createWindow() {
     }
   });
 
-
-
-  // Handle renderer crashes
-  mainWindow.webContents.on('render-process-gone', (event, details) => {
-    console.error('[Window] Render process gone:', details.reason, details.exitCode);
-    if (details.reason !== 'clean-exit') {
-      console.log('[Window] Reloading after crash...');
-      setTimeout(() => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.reload();
-        }
-      }, 3000);
-    }
-  });
 
   return mainWindow;
 }

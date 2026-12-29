@@ -71,5 +71,10 @@ ipcRenderer.on('proxy-log', (_event, { level, name, args }) => {
   fn(prefix, ...args);
 });
 
+// Sign of life for the main process: it stops when the page hangs
+const heartbeat = () => ipcRenderer.send('heartbeat');
+heartbeat();
+setInterval(heartbeat, 10000);
+
 // Log that preload script loaded
 console.log('[Preload] Preload script initialized (Electron shell)');
