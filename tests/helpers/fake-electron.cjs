@@ -108,7 +108,7 @@ const until = async (check, ms = 5000) => {
 require(mainJs);
 
 (async () => {
-  const steps = new Function(`return (${opts.steps})`)();
+  const steps = new Function('require', `return (${opts.steps})`)(require);
   const player = `http://localhost:${opts.port}`;
   // An IPC event as sent by the player page itself
   const fromPlayer = { senderFrame: { url: `${player}/player/` } };

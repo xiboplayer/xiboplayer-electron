@@ -59,7 +59,7 @@ export async function runMain(o = {}) {
         XDG_CONFIG_HOME: path.join(dir, 'config'), XDG_DATA_HOME: path.join(dir, 'data'),
         ...o.env,
         RUN_MAIN_OPTIONS: JSON.stringify({
-          args: [`--pwa-path=${pwa}`, `--port=${port}`, ...(o.args || [])],
+          args: [...(o.args || []), `--pwa-path=${pwa}`, `--port=${port}`],
           port, speed: o.speed, lock: o.lock, captureHangs: o.captureHangs, arg: o.arg,
           steps: String(o.steps || (async ({ started }) => { await started(); })),
         }),

@@ -400,6 +400,17 @@ if (!config.cmsUrl) {
   console.log('[Config] Unconfigured — cleared stale session data');
 }
 
+// An address without http(s):// cannot be used. Carry on without it, so that
+// the player shows its stored settings or the setup page, not a dark screen.
+if (config.cmsUrl && !isWebUrl(config.cmsUrl)) {
+  console.error(`[Config] Ignoring cmsUrl, it must start with http:// or https://: ${config.cmsUrl}`);
+  config.cmsUrl = '';
+}
+
+function isWebUrl(value) {
+  try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch (_) { return false; }
+}
+
 // Parse --pwa-path=/path/to/dist for local development builds
 const pwaPathArg = parseArgument('pwa-path');
 
@@ -519,6 +530,44 @@ async function createExpressServer() {
   });
 
   return serverPort;
+}
+
+// ─── Start-up failures ──────────────────────────────────────────────
+// Nobody is there to notice a player that runs with nothing on the screen.
+// End the process instead, so that systemd starts it again.
+const START_DEADLINE_MS = 60000;
+let startDeadline = null;
+let pageLoaded = false;
+
+function failStart(err) {
+  console.error('[App] Start-up failed:', err);
+  app.exit(1);
+}
+
+/** (Re)start the time allowed until the window is on the screen */
+function armStartDeadline() {
+  clearTimeout(startDeadline);
+  startDeadline = setTimeout(() => {
+    if (pageLoaded) {
+      console.warn('[Window] Page loaded but never reported ready, showing it anyway');
+      showWindow();
+    } else {
+      failStart(new Error(`nothing on the screen after ${START_DEADLINE_MS / 1000} s`));
+    }
+  }, START_DEADLINE_MS);
+}
+
+/** Put the window on the screen; does nothing the second time */
+function showWindow() {
+  if (startDeadline === null) return;
+  clearTimeout(startDeadline);
+  startDeadline = null;
+  mainWindow.show();
+
+  // Hide mouse cursor after inactivity (digital signage mode)
+  if (config.hideMouseCursor) {
+    setupCursorHiding();
+  }
 }
 
 /**
@@ -706,14 +755,9 @@ function createWindow() {
   mainWindow.loadURL(url);
 
   // Show window when ready
-  mainWindow.once('ready-to-show', () => {
-    mainWindow.show();
-
-    // Hide mouse cursor after inactivity (digital signage mode)
-    if (config.hideMouseCursor) {
-      setupCursorHiding();
-    }
-  });
+  armStartDeadline();
+  mainWindow.webContents.once('did-finish-load', () => { pageLoaded = true; });
+  mainWindow.once('ready-to-show', showWindow);
 
   // Let Alt+F4 / window-manager close quit cleanly
   mainWindow.on('close', () => {
@@ -1113,6 +1157,7 @@ function setupIpcHandlers() {
  * Application initialization
  */
 app.whenReady().then(async () => {
+  armStartDeadline();
   console.log(`[App] Starting xiboplayer v${APP_VERSION}`);
   if (instanceName) console.log(`[App] Instance: ${instanceName}`);
   console.log(`[App] User data path: ${app.getPath('userData')}`);
@@ -1135,10 +1180,15 @@ app.whenReady().then(async () => {
   createWindow();
 
   // Setup system integrations
-  preventSystemSleep();
-  createSystemTray();
-  setupKeyboardShortcuts();
   setupIpcHandlers();
+  for (const setup of [preventSystemSleep, createSystemTray, setupKeyboardShortcuts]) {
+    try {
+      setup();
+    } catch (err) {
+      // The player works without these
+      console.error(`[App] ${setup.name} failed:`, err);
+    }
+  }
 
   // Setup auto-launch if enabled
   if (config.autoLaunch) {
@@ -1150,7 +1200,7 @@ app.whenReady().then(async () => {
   }
 
   console.log('[App] xiboplayer started successfully');
-});
+}).catch(failStart);
 
 /**
  * macOS specific: Re-create window when dock icon is clicked
