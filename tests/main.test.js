@@ -1,144 +1,77 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2024-2026 Pau Aliagas <linuxnow@gmail.com>
-/**
- * Unit tests for Electron main process pure-logic functions.
- *
- * Tests functions extracted from src/main.js without needing
- * Electron's app or BrowserWindow modules.
- */
+import { describe, it, expect } from 'vitest';
+import { runMain } from './helpers/run-main.js';
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-// ── parseArgument ──────────────────────────────────────────
-
-function parseArgument(key, type = 'string', defaultValue = null, argv = process.argv) {
-  const arg = argv.find(a => a.startsWith(`--${key}=`));
-  if (!arg) return defaultValue;
-  const value = arg.split('=').slice(1).join('=');
-  return type === 'int' ? parseInt(value, 10) : value;
-}
-
-describe('parseArgument', () => {
-  const argv = ['node', 'main.js', '--port=8765', '--name=test', '--count=3', '--url=https://a.com/b=c'];
-
-  it('extracts string value', () => {
-    expect(parseArgument('name', 'string', null, argv)).toBe('test');
-  });
-
-  it('extracts int value', () => {
-    expect(parseArgument('count', 'int', null, argv)).toBe(3);
-  });
-
-  it('returns default when key not found', () => {
-    expect(parseArgument('missing', 'string', 'fallback', argv)).toBe('fallback');
-  });
-
-  it('returns null default by default', () => {
-    expect(parseArgument('missing', 'string', null, argv)).toBeNull();
-  });
-
-  it('handles values containing =', () => {
-    expect(parseArgument('url', 'string', null, argv)).toBe('https://a.com/b=c');
-  });
-
-  it('handles port as string', () => {
-    expect(parseArgument('port', 'string', null, argv)).toBe('8765');
-  });
-
-  it('handles port as int', () => {
-    expect(parseArgument('port', 'int', null, argv)).toBe(8765);
+describe('command line', () => {
+  it('overrides the settings for this run only', async () => {
+    const run = await runMain({
+      args: ['--cms-url=https://other.example/?a=b', '--cms-key=other=key', '--display-name=Lobby'],
+      steps: async ({ started, player }) => {
+        await started();
+        return fetch(`${player}/player/`).then((r) => r.text());
+      },
+    });
+    expect(run.result).toContain('"cmsUrl":"https://other.example/?a=b"');
+    expect(run.result).toContain('"cmsKey":"other=key"');
+    expect(run.result).toContain('"displayName":"Lobby"');
+    expect(JSON.parse(run.configFile).cmsUrl).toBe('https://cms.invalid');
   });
 });
 
-// ── IPC config allowlist ────────────────────────────────────
-
-const CONFIG_ALLOWLIST = ['cmsUrl', 'cmsKey', 'displayName', 'serverPort', 'sync', 'apiClientId', 'apiClientSecret'];
-
-describe('IPC config allowlist', () => {
-  it('allows cmsUrl', () => {
-    expect(CONFIG_ALLOWLIST.includes('cmsUrl')).toBe(true);
-  });
-
-  it('blocks arbitrary keys', () => {
-    expect(CONFIG_ALLOWLIST.includes('__proto__')).toBe(false);
-    expect(CONFIG_ALLOWLIST.includes('hardwareKey')).toBe(false);
-    expect(CONFIG_ALLOWLIST.includes('constructor')).toBe(false);
-  });
-
-  it('has exactly 7 allowed keys', () => {
-    expect(CONFIG_ALLOWLIST).toHaveLength(7);
-  });
-});
-
-// ── CORS headers ───────────────────────────────────────────
-
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': ['*'],
-  'Access-Control-Allow-Methods': ['GET, POST, PUT, DELETE, OPTIONS'],
-  'Access-Control-Allow-Headers': ['Content-Type, SOAPAction, Authorization, Accept'],
-  'Access-Control-Max-Age': ['86400'],
-};
-
-describe('CORS headers', () => {
-  it('allows all origins', () => {
-    expect(CORS_HEADERS['Access-Control-Allow-Origin']).toEqual(['*']);
-  });
-
-  it('includes SOAPAction for XMDS', () => {
-    expect(CORS_HEADERS['Access-Control-Allow-Headers'][0]).toContain('SOAPAction');
-  });
-
-  it('includes Authorization for REST API', () => {
-    expect(CORS_HEADERS['Access-Control-Allow-Headers'][0]).toContain('Authorization');
-  });
-
-  it('caches preflight for 24 hours', () => {
-    expect(CORS_HEADERS['Access-Control-Max-Age']).toEqual(['86400']);
+describe('settings sent by the page', () => {
+  it('saves the known ones and nothing else', async () => {
+    const run = await runMain({
+      steps: async ({ started, ipc, fromPlayer }) => {
+        await started();
+        await ipc['set-config'](fromPlayer, JSON.parse(`{
+          "cmsUrl": "https://new.example", "displayName": "n", "apiClientId": "i",
+          "allowShellCommands": true, "listenAddress": "0.0.0.0", "hardwareKey": "h", "__proto__": { "x": 1 }
+        }`));
+        return (await ipc['execute-shell-command'](fromPlayer, { commandString: 'true' })).success;
+      },
+    });
+    expect(run.result).toBe(false);
+    expect(JSON.parse(run.configFile)).toEqual({
+      cmsUrl: 'https://new.example', cmsKey: 'k', displayName: 'n', apiClientId: 'i',
+    });
   });
 });
 
-// ── Memory tuning tiers ────────────────────────────────────
-
-function getMemoryTuning(totalRAM_GB, cpuCount) {
-  let maxOldSpaceMB, rasterThreads;
-  if (totalRAM_GB <= 1) {
-    maxOldSpaceMB = 128; rasterThreads = 1;
-  } else if (totalRAM_GB <= 2) {
-    maxOldSpaceMB = 192; rasterThreads = 2;
-  } else if (totalRAM_GB <= 4) {
-    maxOldSpaceMB = 256; rasterThreads = Math.min(cpuCount, 2);
-  } else if (totalRAM_GB <= 8) {
-    maxOldSpaceMB = 512; rasterThreads = Math.min(cpuCount, 4);
-  } else {
-    maxOldSpaceMB = 768; rasterThreads = Math.min(cpuCount, 4);
-  }
-  return { maxOldSpaceMB, rasterThreads };
-}
+describe('responses from other servers', () => {
+  it('get one set of CORS headers, and failed preflights pass', async () => {
+    const run = await runMain({
+      steps: async ({ started, player }) => {
+        const { handlers } = await started();
+        const answer = (details) => new Promise((resolve) => { handlers.headers(details, resolve); });
+        return {
+          get: await answer({ method: 'GET', statusCode: 404, responseHeaders: { 'access-control-allow-origin': ['https://a.example'], etag: ['x'] } }),
+          preflight: await answer({ method: 'OPTIONS', statusCode: 405 }),
+          own: await answer({ method: 'GET', statusCode: 200, url: `${player}/player/`, responseHeaders: { etag: ['x'] } }),
+        };
+      },
+    });
+    const { get, preflight, own } = run.result;
+    expect(get.statusLine).toBeUndefined();
+    expect(get.responseHeaders).toMatchObject({ 'Access-Control-Allow-Origin': ['*'], etag: ['x'] });
+    expect(get.responseHeaders).not.toHaveProperty('access-control-allow-origin');
+    expect(get.responseHeaders['Access-Control-Allow-Headers'][0]).toMatch(/SOAPAction.*Authorization/);
+    expect(preflight.statusLine).toBe('HTTP/1.1 200 OK');
+    expect(own).toEqual({}); // the player's own server is left as it answers
+  });
+});
 
 describe('memory tuning', () => {
-  it('1GB: 128MB heap, 1 raster thread', () => {
-    expect(getMemoryTuning(1, 4)).toEqual({ maxOldSpaceMB: 128, rasterThreads: 1 });
-  });
-
-  it('2GB: 192MB heap, 2 raster threads', () => {
-    expect(getMemoryTuning(2, 4)).toEqual({ maxOldSpaceMB: 192, rasterThreads: 2 });
-  });
-
-  it('4GB: 256MB heap, capped raster threads', () => {
-    expect(getMemoryTuning(4, 8)).toEqual({ maxOldSpaceMB: 256, rasterThreads: 2 });
-  });
-
-  it('8GB: 512MB heap, up to 4 raster threads', () => {
-    expect(getMemoryTuning(8, 2)).toEqual({ maxOldSpaceMB: 512, rasterThreads: 2 });
-  });
-
-  it('16GB: 768MB heap, 4 raster threads', () => {
-    expect(getMemoryTuning(16, 8)).toEqual({ maxOldSpaceMB: 768, rasterThreads: 4 });
-  });
-
-  it('Raspberry Pi: 512MB RAM', () => {
-    const result = getMemoryTuning(0.5, 4);
-    expect(result.maxOldSpaceMB).toBe(128);
-    expect(result.rasterThreads).toBe(1);
+  it.each([
+    [0.5, 4, 128, 1],
+    [1, 4, 128, 1],
+    [2, 4, 192, 2],
+    [4, 8, 256, 2],
+    [8, 2, 512, 2],
+    [16, 8, 768, 4],
+  ])('%s GB, %s CPUs: %s MB heap, %s raster threads', async (ramGB, cpus, heap, threads) => {
+    const { switches } = await runMain({ machine: { ramGB, cpus } });
+    expect(switches['js-flags']).toBe(`--max-old-space-size=${heap}`);
+    expect(switches['num-raster-threads']).toBe(String(threads));
   });
 });

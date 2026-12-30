@@ -1,195 +1,74 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2024-2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * Electron e2e tests with Playwright.
+ * Electron e2e tests with Playwright: the real app on an X display.
  *
- * Requires: a display (real or virtual via Xvfb), @xiboplayer/proxy + @xiboplayer/pwa installed.
- * Run: npx playwright test tests/e2e/
- * With virtual display: xvfb-run npx playwright test tests/e2e/
+ * Run: pnpm run test:e2e:xvfb
  */
 
 const { test, expect, _electron: electron } = require('@playwright/test');
-const path = require('path');
 const fs = require('fs');
+const os = require('os');
+const path = require('path');
 
 const MAIN_JS = path.join(__dirname, '../../src/main.js');
+const PORT = 18770 + (process.pid % 100);
 
-// Temporary config dir and port for test isolation (avoid conflicts with running players)
-const TEST_CONFIG_DIR = path.join('/tmp', `xiboplayer-electron-test-${process.pid}`);
-const TEST_PORT = 8770 + (process.pid % 100);
+let dir;
+let electronApp;
+let page;
 
-test.beforeAll(() => {
-  fs.mkdirSync(TEST_CONFIG_DIR, { recursive: true });
+// A new player without a CMS, in folders of its own: a real player on this
+// machine is not touched. It ends up on the setup page.
+test.beforeEach(async () => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xiboplayer-e2e-'));
+  const env = { ...process.env, XDG_CONFIG_HOME: path.join(dir, 'config'), XDG_DATA_HOME: path.join(dir, 'data') };
+  delete env.WAYLAND_DISPLAY;
+  electronApp = await electron.launch({
+    args: [MAIN_JS, '--no-kiosk', '--ozone-platform=x11', `--port=${PORT}`],
+    env,
+  });
+  page = await electronApp.firstWindow();
+  await page.waitForURL(/\/player\/setup\.html/);
 });
 
-test.afterAll(() => {
-  fs.rmSync(TEST_CONFIG_DIR, { recursive: true, force: true });
+test.afterEach(async () => {
+  await electronApp?.close();
+  electronApp = null;
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test.describe('Electron app launch', () => {
-  let electronApp;
-
-  test.afterEach(async () => {
-    if (electronApp) {
-      await electronApp.close();
-      electronApp = null;
-    }
-  });
-
-  test('app starts and creates a window', async () => {
-    electronApp = await electron.launch({
-      args: [MAIN_JS, '--no-kiosk', `--instance=test-${process.pid}`, `--port=${TEST_PORT}`],
-      env: {
-        ...process.env,
-        XDG_CONFIG_HOME: TEST_CONFIG_DIR,
-        DISPLAY: process.env.DISPLAY || ':99',
-      },
-    });
-
-    const window = await electronApp.firstWindow();
-    expect(window).toBeTruthy();
-
-    const title = await window.title();
-    // Title should contain "Xibo" or be the PWA page title
-    expect(title.length).toBeGreaterThan(0);
-  });
-
-  test('window has correct default dimensions', async () => {
-    electronApp = await electron.launch({
-      args: [MAIN_JS, '--no-kiosk', `--instance=test-${process.pid}`, `--port=${TEST_PORT}`],
-      env: {
-        ...process.env,
-        XDG_CONFIG_HOME: TEST_CONFIG_DIR,
-        DISPLAY: process.env.DISPLAY || ':99',
-      },
-    });
-
-    const window = await electronApp.firstWindow();
-    const size = await window.evaluate(() => ({
-      width: window.innerWidth,
-      height: window.innerHeight,
-    }));
-
-    // Default is 1920x1080 or whatever the display supports
-    expect(size.width).toBeGreaterThan(0);
-    expect(size.height).toBeGreaterThan(0);
-  });
-
-  test('IPC get-version returns package.json version', async () => {
-    electronApp = await electron.launch({
-      args: [MAIN_JS, '--no-kiosk', `--instance=test-${process.pid}`, `--port=${TEST_PORT}`],
-      env: {
-        ...process.env,
-        XDG_CONFIG_HOME: TEST_CONFIG_DIR,
-        DISPLAY: process.env.DISPLAY || ':99',
-      },
-    });
-
-    const window = await electronApp.firstWindow();
-
-    // Wait for preload to be ready
-    await window.waitForFunction(() => window.electronAPI !== undefined, { timeout: 10000 });
-
-    const version = await window.evaluate(async () => {
-      return await window.electronAPI.getVersion();
-    });
-
-    const expectedVersion = require('../../package.json').version;
-    expect(version).toBe(expectedVersion);
-  });
-
-  test('IPC get-system-info returns hardware data', async () => {
-    electronApp = await electron.launch({
-      args: [MAIN_JS, '--no-kiosk', `--instance=test-${process.pid}`, `--port=${TEST_PORT}`],
-      env: {
-        ...process.env,
-        XDG_CONFIG_HOME: TEST_CONFIG_DIR,
-        DISPLAY: process.env.DISPLAY || ':99',
-      },
-    });
-
-    const window = await electronApp.firstWindow();
-    await window.waitForFunction(() => window.electronAPI !== undefined, { timeout: 10000 });
-
-    const info = await window.evaluate(async () => {
-      return await window.electronAPI.getSystemInfo();
-    });
-
-    expect(info).toHaveProperty('platform');
-    expect(info).toHaveProperty('arch');
-    expect(info).toHaveProperty('totalMemory');
-    expect(info.totalMemory).toBeGreaterThan(0);
-  });
-
-  test('IPC set-config respects allowlist', async () => {
-    electronApp = await electron.launch({
-      args: [MAIN_JS, '--no-kiosk', `--instance=test-${process.pid}`, `--port=${TEST_PORT}`],
-      env: {
-        ...process.env,
-        XDG_CONFIG_HOME: TEST_CONFIG_DIR,
-        DISPLAY: process.env.DISPLAY || ':99',
-      },
-    });
-
-    const window = await electronApp.firstWindow();
-    await window.waitForFunction(() => window.electronAPI !== undefined, { timeout: 10000 });
-
-    // Allowed key should work
-    const result = await window.evaluate(async () => {
-      return await window.electronAPI.setConfig({ cmsUrl: 'https://test.example.com' });
-    });
-    expect(result).toBeTruthy();
-  });
-
-  test('PWA setup page loads', async () => {
-    electronApp = await electron.launch({
-      args: [MAIN_JS, '--no-kiosk', `--instance=test-${process.pid}`, `--port=${TEST_PORT}`],
-      env: {
-        ...process.env,
-        XDG_CONFIG_HOME: TEST_CONFIG_DIR,
-        DISPLAY: process.env.DISPLAY || ':99',
-      },
-    });
-
-    const window = await electronApp.firstWindow();
-
-    // Wait for the page to load (setup page or main player)
-    await window.waitForLoadState('domcontentloaded', { timeout: 15000 });
-
-    // Check that the Express server is serving content
-    const url = window.url();
-    expect(url).toContain('localhost');
-  });
+test('shows the setup page on a new player', async () => {
+  await expect(page).toHaveTitle(/setup/i);
+  await expect.poll(() => electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible())).toBe(true);
 });
 
-test.describe('Tray and system integration', () => {
-  let electronApp;
+test('answers the page: version, system information and screenshot', async () => {
+  const answers = await page.evaluate(async () => ({
+    version: await window.electronAPI.getVersion(),
+    info: await window.electronAPI.getSystemInfo(),
+  }));
+  expect(answers.version).toBe(require('../../package.json').version);
+  expect(answers.info.totalMemory).toBeGreaterThan(0);
+  // Null until the first frame is drawn; base64 of a JPEG starts with /9j/
+  await expect.poll(() => page.evaluate(() => window.electronAPI.captureScreenshot())).toMatch(/^\/9j\//);
+});
 
-  test.afterEach(async () => {
-    if (electronApp) {
-      await electronApp.close();
-      electronApp = null;
-    }
+test('saves the settings of the setup page and no others', async () => {
+  await page.evaluate(() => window.electronAPI.setConfig({ cmsUrl: 'https://test.example.com', allowShellCommands: true }));
+  const saved = JSON.parse(fs.readFileSync(path.join(dir, 'config/xiboplayer/electron/config.json'), 'utf8'));
+  expect(saved.cmsUrl).toBe('https://test.example.com');
+  expect(saved.allowShellCommands).toBeFalsy();
+});
+
+test('reloads a page whose process dies', async () => {
+  const reloaded = page.waitForEvent('domcontentloaded', { timeout: 15000 }).catch(() => null);
+  await electronApp.evaluate(({ BrowserWindow }) => {
+    process.kill(BrowserWindow.getAllWindows()[0].webContents.getOSProcessId(), 'SIGKILL');
   });
-
-  test('app creates a system tray icon', async () => {
-    electronApp = await electron.launch({
-      args: [MAIN_JS, '--no-kiosk', `--instance=test-${process.pid}`, `--port=${TEST_PORT}`],
-      env: {
-        ...process.env,
-        XDG_CONFIG_HOME: TEST_CONFIG_DIR,
-        DISPLAY: process.env.DISPLAY || ':99',
-      },
-    });
-
-    // Give tray time to initialize
-    await new Promise(resolve => setTimeout(resolve, 3000));
-
-    // Evaluate in main process to check tray exists
-    const hasTray = await electronApp.evaluate(async ({ app }) => {
-      // The tray is stored as a module-level variable — check via app event
-      return app.isReady();
-    });
-    expect(hasTray).toBe(true);
-  });
+  await reloaded;
+  await expect.poll(() => electronApp.evaluate(({ BrowserWindow }) => {
+    const { webContents } = BrowserWindow.getAllWindows()[0];
+    return !webContents.isCrashed() && webContents.getOSProcessId() > 0 && webContents.getTitle();
+  }), { timeout: 15000 }).toMatch(/setup/i);
 });

@@ -126,8 +126,8 @@ After=graphical-session.target
 Wants=graphical-session.target
 PartOf=graphical-session.target
 Documentation=https://github.com/xiboplayer/xiboplayer-electron
-StartLimitIntervalSec=60
-StartLimitBurst=5
+# Never give up: nobody is there to start the player again
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -172,6 +172,8 @@ if [ "$1" -eq 0 ]; then
 fi
 
 %postun
+# After an update a running player must not go on with the old version
+%systemd_user_postun_with_restart %{name}.service
 if [ $1 -eq 0 ] ; then
     touch --no-create %{_datadir}/icons/hicolor &>/dev/null
     gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :

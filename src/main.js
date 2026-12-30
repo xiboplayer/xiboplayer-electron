@@ -18,11 +18,17 @@
 const { app, BrowserWindow, ipcMain, powerSaveBlocker, Menu, Tray, dialog, nativeImage, desktopCapturer } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { exec } = require('child_process');
+const { exec, execFile } = require('child_process');
 const { promisify } = require('util');
 const AutoLaunch = require('electron-auto-launch');
+const { parseCommand } = require('./commands');
+const { loadConfigFile, writeConfigFile } = require('./config-file');
+const { isPlayerServer, isPlayerUrl, isWebUrl, mayRelaxCertificate } = require('./navigation');
+const { watchPage } = require('./page-watch');
+const { createSyncRelay, relayPort } = require('./sync-relay');
 
 const execPromise = promisify(exec);
+const execFilePromise = promisify(execFile);
 const os = require('os');
 
 /**
@@ -68,6 +74,57 @@ app.setPath('userData', path.join(app.getPath('appData'), 'xiboplayer', instance
 // Session data (Cache, IndexedDB, Service Worker, cookies): ~/.local/share/xiboplayer/electron[-NAME]/
 const dataHome = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
 app.setPath('sessionData', path.join(dataHome, 'xiboplayer', instanceSuffix));
+
+// Did systemd start this very process? Then it also starts the next one.
+const startedBySystemd = process.env.SYSTEMD_EXEC_PID === String(process.pid);
+
+function isAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err.code === 'EPERM';
+  }
+}
+
+/**
+ * Process id of another copy that uses this instance's folders, or null.
+ * The lock is also refused for a leftover file from before a power cut on a
+ * machine that has since changed its host name. Give way only to a process
+ * that is really there; the server port still keeps two copies apart.
+ */
+function findOtherCopy() {
+  if (app.requestSingleInstanceLock()) return null;
+  try {
+    const lock = fs.readlinkSync(path.join(app.getPath('userData'), 'SingletonLock'));
+    const [, host, pid] = lock.match(/^(.*)-(\d+)$/);
+    return host === os.hostname() && isAlive(Number(pid)) ? Number(pid) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+// Before anything is read or cleared in those folders
+const otherCopy = findOtherCopy();
+if (otherCopy) {
+  console.error(`[App] Another copy of this instance is already running (process ${otherCopy})`);
+  if (startedBySystemd) {
+    // An exit now would only bring the next try, every few seconds for as long
+    // as the other copy runs. Wait for its end and let systemd start afresh.
+    console.log('[App] Waiting to take over from it');
+    setInterval(() => {
+      if (!isAlive(otherCopy)) app.exit(1);
+    }, 5000);
+  } else {
+    app.exit(1);
+  }
+  return;
+}
+app.on('second-instance', () => {
+  if (!mainWindow) return;
+  mainWindow.show();
+  mainWindow.focus();
+});
 
 // ─── GPU Detection & Selection ──────────────────────────────────────
 // Detect available GPUs via /sys/class/drm and select the best one.
@@ -320,38 +377,43 @@ const pwaVersionPath = path.join(configDir, 'xiboplayer', instanceSuffix, '.pwa-
 // Load config: defaults ← system template ← config.json on disk
 const SYSTEM_CONFIG = '/usr/share/xiboplayer-electron/config.json';
 let config = { ...CONFIG_DEFAULTS };
-try {
-  const fileConfig = JSON.parse(fs.readFileSync(configFilePath, 'utf8'));
-  Object.assign(config, fileConfig);
+const stored = loadConfigFile(configFilePath);
+if (stored.source === 'damaged') {
+  // Not an unconfigured player: going on would show the setup page and could
+  // end with the identity of this display lost.
+  console.error(`[App] Not starting: ${configFilePath} is damaged and has no good copy. `
+    + 'The display keeps its identity. Correct the file, or delete it to set the player up again.');
+  app.exit(1);
+  return;
+}
+if (stored.config) {
+  Object.assign(config, stored.config);
   console.log(`[Config] Loaded from ${configFilePath}: cmsUrl=${config.cmsUrl || '(empty)'}`);
-} catch (err) {
-  if (err.code === 'ENOENT') {
-    // First run — copy system default config if available (RPM/DEB install)
-    try {
-      const sysConfig = fs.readFileSync(SYSTEM_CONFIG, 'utf8');
-      fs.mkdirSync(path.dirname(configFilePath), { recursive: true });
-      fs.writeFileSync(configFilePath, sysConfig);
-      Object.assign(config, JSON.parse(sysConfig));
-      console.log(`[Config] Created ${configFilePath} from ${SYSTEM_CONFIG}`);
-    } catch (_) {
-      // No system config — running from source or dev; use defaults
-    }
-  } else {
-    console.warn(`[Config] Failed to read config.json: ${err.message}`);
+} else {
+  // First run — copy system default config if available (RPM/DEB install)
+  try {
+    const sysConfig = JSON.parse(fs.readFileSync(SYSTEM_CONFIG, 'utf8'));
+    writeConfigFile(configFilePath, sysConfig);
+    Object.assign(config, sysConfig);
+    console.log(`[Config] Created ${configFilePath} from ${SYSTEM_CONFIG}`);
+  } catch (_) {
+    // No system config — running from source or dev; use defaults
   }
 }
+
+// The file holds the CMS key: close files written before to other users too
+try { fs.chmodSync(configFilePath, 0o600); } catch (_) { /* no file yet */ }
 
 /**
  * Save updates to config.json — only persists keys already on disk
  * plus the new keys. Never injects defaults or generated values.
  */
 function saveConfig(updates) {
-  let existing = {};
-  try { existing = JSON.parse(fs.readFileSync(configFilePath, 'utf8')); } catch (_) {}
-  Object.assign(existing, updates);
-  // Ensure the config directory exists
-  fs.mkdirSync(path.dirname(configFilePath), { recursive: true });
-  fs.writeFileSync(configFilePath, JSON.stringify(existing, null, 2));
+  const { config: onDisk, source } = loadConfigFile(configFilePath);
+  // Damaged while running, without a good copy: go back to what was read at
+  // start. Deleted while running is a reset: do not bring the settings back.
+  const existing = source === 'damaged' ? stored.config : onDisk;
+  writeConfigFile(configFilePath, { ...existing, ...updates });
   Object.assign(config, updates);
 }
 
@@ -376,6 +438,7 @@ const autoLauncher = new AutoLaunch({
 let mainWindow = null;
 let tray = null;
 let expressServer = null;
+let syncRelay = null;
 let powerSaveBlockerId = null;
 const isDev = process.argv.includes('--dev');
 const noKiosk = process.argv.includes('--no-kiosk');
@@ -388,6 +451,8 @@ const cliDisplayName = parseArgument('display-name');
 if (cliCmsUrl) config.cmsUrl = cliCmsUrl;
 if (cliCmsKey) config.cmsKey = cliCmsKey;
 if (cliDisplayName) config.displayName = cliDisplayName;
+// Fixed for this run: a new serverPort in the settings counts after a restart
+const serverPort = cliPort || config.serverPort;
 
 // GPU selection — must run after config is loaded but before app.whenReady()
 const selectedGPU = setupGPU();
@@ -395,9 +460,17 @@ const selectedGPU = setupGPU();
 // No CMS URL → unconfigured.
 // Wipe stale session data so the PWA shows the setup screen
 // instead of booting from a ghost config left by a previous session.
-if (!config.cmsUrl) {
+// Only when config.json itself says so, not when it had to be restored.
+if (!config.cmsUrl && stored.source !== 'backup') {
   clearSessionDirectories(app.getPath('sessionData'), ['Local Storage', 'IndexedDB', 'Service Worker', 'Cache', 'Code Cache']);
   console.log('[Config] Unconfigured — cleared stale session data');
+}
+
+// An address without http(s):// cannot be used. Carry on without it, so that
+// the player shows its stored settings or the setup page, not a dark screen.
+if (config.cmsUrl && !isWebUrl(config.cmsUrl)) {
+  console.error(`[Config] Ignoring cmsUrl, it must start with http:// or https://: ${config.cmsUrl}`);
+  config.cmsUrl = '';
 }
 
 // Parse --pwa-path=/path/to/dist for local development builds
@@ -445,7 +518,6 @@ async function clearStaleServiceWorker() {
  * Uses @xiboplayer/proxy for CORS proxy routes and PWA static serving.
  */
 async function createExpressServer() {
-  const serverPort = cliPort || config.serverPort;
   const pwaPath = getPwaPath();
 
   console.log(`[Express] PWA path: ${pwaPath}`);
@@ -492,33 +564,102 @@ async function createExpressServer() {
     allowShellCommands: !!config.allowShellCommands,
   });
 
-  // Start server — bind to 0.0.0.0 when sync lead so followers on LAN can reach the relay
-  const listenAddress = config.listenAddress || (config.sync?.isLead ? '0.0.0.0' : 'localhost');
-  expressServer = expressApp.listen(serverPort, listenAddress, () => {
-    console.log(`[Express] Server running on http://${listenAddress}:${serverPort}`);
-    attachSyncRelay(expressServer, { secret: config.sync?.cmsKey || config.cmsKey });
-
-    // Advertise sync relay via mDNS if this is a lead
-    if (config.sync?.isLead && config.sync?.syncGroupId) {
-      advertiseSyncService({ port: serverPort, syncGroupId: String(config.sync.syncGroupId), displayId: config.hardwareKey || 'unknown' });
-      console.log(`[Express] mDNS: advertising sync group ${config.sync.syncGroupId} on port ${serverPort}`);
-    }
-  });
-
-  expressServer.on('error', (err) => {
+  // Start server. A sync lead's relay has its own port (see applySyncSettings);
+  // only when the group uses this very port must the server be on the network.
+  const relayHere = config.sync?.isLead && relayPort(config.sync, serverPort) === null;
+  const listenAddress = config.listenAddress || (relayHere ? '0.0.0.0' : 'localhost');
+  expressServer = expressApp.listen(serverPort, listenAddress);
+  try {
+    await new Promise((resolve, reject) => {
+      expressServer.once('listening', resolve);
+      expressServer.once('error', reject);
+    });
+  } catch (err) {
     if (err.code === 'EADDRINUSE') {
       console.error(`[Express] Port ${serverPort} is already in use. Try --port=XXXX`);
-      dialog.showErrorBox(
-        'Port in use',
-        `Port ${serverPort} is already in use.\nTry running with --port=XXXX or stop the other process.`
-      );
-      app.quit();
-    } else {
-      console.error('[Express] Server error:', err);
+      // The box waits for a click, so only where somebody can give one
+      if (isDev) {
+        dialog.showErrorBox(
+          'Port in use',
+          `Port ${serverPort} is already in use.\nTry running with --port=XXXX or stop the other process.`
+        );
+      }
     }
-  });
+    throw err;
+  }
+  expressServer.on('error', (err) => console.error('[Express] Server error:', err));
+
+  console.log(`[Express] Server running on http://${listenAddress}:${serverPort}`);
+  attachSyncRelay(expressServer, { secret: config.sync?.cmsKey || config.cmsKey });
+
+  syncRelay = createSyncRelay(attachSyncRelay);
+  await applySyncSettings();
+
+  // Advertise sync relay via mDNS if this is a lead
+  if (config.sync?.isLead && config.sync?.syncGroupId) {
+    const port = relayPort(config.sync, serverPort) ?? serverPort;
+    advertiseSyncService({ port, syncGroupId: String(config.sync.syncGroupId), displayId: config.hardwareKey || 'unknown' });
+    console.log(`[Express] mDNS: advertising sync group ${config.sync.syncGroupId} on port ${port}`);
+  }
 
   return serverPort;
+}
+
+/**
+ * Start, move or stop the sync relay to match the settings. The CMS can make
+ * this player the lead of a group, or change the group, at any time.
+ */
+async function applySyncSettings() {
+  const port = relayPort(config.sync, serverPort);
+  await syncRelay.apply(port, config.sync?.cmsKey || config.cmsKey);
+  if (config.sync?.isLead && port === null && expressServer.address()?.address !== '0.0.0.0') {
+    console.warn(`[Sync] The group uses port ${serverPort}; restart the player to open it to the other screens`);
+  }
+}
+
+// ─── Start-up failures ──────────────────────────────────────────────
+// Nobody is there to notice a player that runs with nothing on the screen.
+// End the process instead, so that systemd starts it again.
+const START_DEADLINE_MS = 60000;
+let startDeadline = null;
+let page = null;
+
+function failStart(err) {
+  console.error('[App] Start-up failed:', err);
+  app.exit(1);
+}
+
+/** Start the player again after it has been running */
+function restartPlayer(why) {
+  console.error('[App] Restarting the player:', why);
+  if (!startedBySystemd) app.relaunch();
+  app.exit(1);
+}
+
+/** (Re)start the time allowed until the window is on the screen */
+function armStartDeadline() {
+  clearTimeout(startDeadline);
+  startDeadline = setTimeout(() => {
+    if (page?.isLoaded()) {
+      console.warn('[Window] Page loaded but never reported ready, showing it anyway');
+      showWindow();
+    } else {
+      failStart(new Error(`nothing on the screen after ${START_DEADLINE_MS / 1000} s`));
+    }
+  }, START_DEADLINE_MS);
+}
+
+/** Put the window on the screen; does nothing the second time */
+function showWindow() {
+  if (startDeadline === null) return;
+  clearTimeout(startDeadline);
+  startDeadline = null;
+  mainWindow.show();
+
+  // Hide mouse cursor after inactivity (digital signage mode)
+  if (config.hideMouseCursor) {
+    setupCursorHiding();
+  }
 }
 
 /**
@@ -564,6 +705,12 @@ function createWindow() {
   );
 
   mainWindow.webContents.session.webRequest.onHeadersReceived((details, callback) => {
+    // The player's own server decides itself who may read its answers
+    if (isPlayerServer(details.url, serverPort)) {
+      callback({});
+      return;
+    }
+
     const headers = details.responseHeaders || {};
 
     // Remove any existing CORS headers to prevent duplication
@@ -598,35 +745,26 @@ function createWindow() {
   // Set to false in config.json to enforce strict SSL for all URLs.
   // CMS API calls always require valid certificates regardless of this setting.
   if (config.relaxSslCerts) {
-    const cmsHost = config.cmsUrl ? new URL(config.cmsUrl).host : null;
     const certWarned = new Set(); // Deduplicate: warn once per host
 
     app.on('certificate-error', (event, _webContents, url, error, _certificate, callback) => {
-      try {
-        const urlHost = new URL(url).host;
-        // Never bypass cert errors for CMS or localhost — those must be valid
-        if (cmsHost && urlHost === cmsHost) {
-          callback(false);
-          return;
-        }
-        if (urlHost === 'localhost' || urlHost.startsWith('127.')) {
-          callback(false);
-          return;
-        }
-        // Accept invalid certs for media/stream URLs — warn once per host
-        event.preventDefault();
-        callback(true);
-
-        if (!certWarned.has(urlHost)) {
-          certWarned.add(urlHost);
-          console.warn(`[Security] Accepted invalid certificate for media URL: ${url} (${error})`);
-          // Notify renderer to show warning in overlay
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('cert-warning', { url, host: urlHost, error });
-          }
-        }
-      } catch {
+      // config.cmsUrl is read each time: it changes when the player is set up
+      if (!mayRelaxCertificate(url, config.cmsUrl)) {
         callback(false);
+        return;
+      }
+      // Accept invalid certs for media/stream URLs — warn once per host
+      event.preventDefault();
+      callback(true);
+
+      const urlHost = new URL(url).host;
+      if (!certWarned.has(urlHost)) {
+        certWarned.add(urlHost);
+        console.warn(`[Security] Accepted invalid certificate for media URL: ${url} (${error})`);
+        // Notify renderer to show warning in overlay
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('cert-warning', { url, host: urlHost, error });
+        }
       }
     });
 
@@ -644,9 +782,13 @@ function createWindow() {
   });
 
   // ─── Auto-approve permissions (no dialogs in kiosk mode) ─────────────
-  mainWindow.webContents.session.setPermissionRequestHandler((_webContents, permission, callback) => {
-    const allowed = ['geolocation', 'notifications', 'media', 'mediaKeySystem', 'fullscreen'];
-    callback(allowed.includes(permission));
+  // Camera, microphone and location only for the player itself, not for the
+  // web sites a layout shows.
+  mainWindow.webContents.session.setPermissionRequestHandler((_webContents, permission, callback, details) => {
+    const forAnySite = ['mediaKeySystem', 'fullscreen'];
+    const forPlayer = ['geolocation', 'notifications', 'media'];
+    callback(forAnySite.includes(permission)
+      || (forPlayer.includes(permission) && isPlayerUrl(details?.requestingUrl, serverPort)));
   });
 
   // ─── Auto-approve screen capture (no permission dialog) ──────────────
@@ -692,7 +834,6 @@ function createWindow() {
 
   // Load PWA from local server at /player/
   // In dev mode, enable DEBUG logging via URL param (logger defaults to WARNING)
-  const serverPort = cliPort || config.serverPort;
   const logLevel = isDev ? 'DEBUG' : (config.logLevel || '');
   const logParam = logLevel ? `?logLevel=${logLevel}` : '';
   const url = `http://localhost:${serverPort}/player/${logParam}`;
@@ -703,17 +844,16 @@ function createWindow() {
   // The proxy injects a <script> into index.html that pre-seeds localStorage
   // before the PWA loads, eliminating the race condition with did-finish-load.
 
-  mainWindow.loadURL(url);
+  page = watchPage(mainWindow, { app, url, checkHeartbeat: !isDev, giveUp: restartPlayer });
+  ipcMain.removeAllListeners('heartbeat');
+  ipcMain.on('heartbeat', page.heartbeat);
+
+  // A failure is handled by the page watch
+  mainWindow.loadURL(url).catch(() => {});
 
   // Show window when ready
-  mainWindow.once('ready-to-show', () => {
-    mainWindow.show();
-
-    // Hide mouse cursor after inactivity (digital signage mode)
-    if (config.hideMouseCursor) {
-      setupCursorHiding();
-    }
-  });
+  armStartDeadline();
+  mainWindow.once('ready-to-show', showWindow);
 
   // Let Alt+F4 / window-manager close quit cleanly
   mainWindow.on('close', () => {
@@ -728,46 +868,37 @@ function createWindow() {
   // ─── Navigation protection ─────────────────────────────────────────
   // Allow navigation within the local server (including setup.html, index.html)
   // Block navigation to external URLs
-  mainWindow.webContents.on('will-navigate', (event, navUrl) => {
-    const serverPort = cliPort || config.serverPort;
-    const allowedOrigin = `http://localhost:${serverPort}`;
-
-    if (!navUrl.startsWith(allowedOrigin)) {
-      console.log('[Window] Blocked navigation to:', navUrl);
-      event.preventDefault();
-    }
+  const blockForeign = (event, navUrl) => {
+    if (isPlayerUrl(navUrl, serverPort)) return;
+    console.log('[Window] Blocked navigation to:', navUrl);
+    event.preventDefault();
+  };
+  mainWindow.webContents.on('will-navigate', blockForeign);
+  // Redirects inside a web page widget are its own business
+  mainWindow.webContents.on('will-redirect', (event) => {
+    if (event.isMainFrame) blockForeign(event, event.url);
   });
 
-  // Handle new window requests (open in default browser)
+  // New windows never open. Outside kiosk mode a web link goes to the browser.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    require('electron').shell.openExternal(url);
+    if ((isDev || !kioskMode) && isWebUrl(url)) {
+      require('electron').shell.openExternal(url);
+    } else {
+      console.log('[Window] Blocked new window:', url);
+    }
     return { action: 'deny' };
   });
 
   // Log renderer console output to main process console (useful for debugging)
-  mainWindow.webContents.on('console-message', (_event, level, message, line, sourceId) => {
-    if (isDev || level >= 2) {
+  mainWindow.webContents.on('console-message', ({ level, message }) => {
+    if (isDev || level === 'warning' || level === 'error') {
       // Filter out upstream XMR framework bug: console.debug(event) logs "[object MessageEvent]"
       if (message === '[object MessageEvent]') return;
-      const prefix = level === 3 ? '[Renderer ERROR]' : level === 2 ? '[Renderer WARN]' : '[Renderer]';
+      const prefix = level === 'error' ? '[Renderer ERROR]' : level === 'warning' ? '[Renderer WARN]' : '[Renderer]';
       console.log(`${prefix} ${message}`);
     }
   });
 
-
-
-  // Handle renderer crashes
-  mainWindow.webContents.on('render-process-gone', (event, details) => {
-    console.error('[Window] Render process gone:', details.reason, details.exitCode);
-    if (details.reason !== 'clean-exit') {
-      console.log('[Window] Reloading after crash...');
-      setTimeout(() => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.reload();
-        }
-      }, 3000);
-    }
-  });
 
   return mainWindow;
 }
@@ -820,6 +951,10 @@ function setupCursorHiding() {
       });
     `).catch(() => {});
 
+    // A new page has lost the hidden state; without a mouse nothing else restores it
+    cursorHidden = false;
+    cursorCssKey = null;
+    resetCursorTimeout();
   });
 
   ipcMain.on('reset-cursor-timeout', resetCursorTimeout);
@@ -903,8 +1038,9 @@ function createSystemTray() {
       label: 'Auto-start on Boot',
       type: 'checkbox',
       checked: config.autoLaunch,
-      click: (menuItem) => {
-        toggleAutoLaunch(menuItem.checked);
+      click: async (menuItem) => {
+        menuItem.checked = await toggleAutoLaunch(menuItem.checked);
+        tray.setContextMenu(contextMenu); // shows the change on Linux
       },
     },
     { type: 'separator' },
@@ -921,22 +1057,43 @@ function createSystemTray() {
   tray.setToolTip(`xiboplayer v${APP_VERSION}`);
 }
 
+/** Is the systemd service of one of our packages (RPM, DEB) enabled? */
+async function isServiceEnabled() {
+  const enabled = await Promise.all(['xiboplayer-electron.service', 'xiboplayer.service'].map((unit) => (
+    execFilePromise('systemctl', ['--user', 'is-enabled', unit], { timeout: 5000 }).then(() => true, () => false)
+  )));
+  return enabled.includes(true);
+}
+
+/**
+ * Start the player at login, unless the systemd service does: two copies
+ * would compete for the screen.
+ * @returns {Promise<boolean>} whether the login entry is there
+ */
+async function enableAutoLaunch() {
+  if (await isServiceEnabled()) {
+    await autoLauncher.disable(); // it may be there from before
+    console.log('[AutoLaunch] Not used: the systemd service starts the player');
+    return false;
+  }
+  await autoLauncher.enable();
+  return true;
+}
+
 /**
  * Toggle auto-launch on system boot
+ * @returns {Promise<boolean>} the new state
  */
 async function toggleAutoLaunch(enable) {
   try {
-    if (enable) {
-      await autoLauncher.enable();
-      saveConfig({ autoLaunch: true });
-      console.log('[AutoLaunch] Enabled');
-    } else {
-      await autoLauncher.disable();
-      saveConfig({ autoLaunch: false });
-      console.log('[AutoLaunch] Disabled');
-    }
+    const enabled = enable && await enableAutoLaunch();
+    if (!enable) await autoLauncher.disable();
+    saveConfig({ autoLaunch: enabled });
+    console.log(`[AutoLaunch] ${enabled ? 'Enabled' : 'Disabled'}`);
+    return enabled;
   } catch (error) {
     console.error('[AutoLaunch] Error:', error);
+    return !enable;
   }
 }
 
@@ -983,12 +1140,24 @@ function setupKeyboardShortcuts() {
   });
 }
 
+/** Accept messages only from the player's own page */
+function fromPlayer(name, handler) {
+  return (event, ...args) => {
+    if (isPlayerUrl(event.senderFrame?.url, serverPort)) return handler(event, ...args);
+    console.warn(`[IPC] Refused ${name} from ${event.senderFrame?.url}`);
+    return null;
+  };
+}
+
 /**
  * Setup IPC handlers for communication with the renderer process
  */
 function setupIpcHandlers() {
+  const handle = (name, handler) => ipcMain.handle(name, fromPlayer(name, handler));
+  const on = (name, handler) => ipcMain.on(name, fromPlayer(name, handler));
+
   // Get Electron-side configuration
-  ipcMain.handle('get-config', () => {
+  handle('get-config', () => {
     return {
       cmsUrl: config.cmsUrl,
       serverPort: config.serverPort,
@@ -996,7 +1165,7 @@ function setupIpcHandlers() {
   });
 
   // Set Electron-side configuration (persists to config.json)
-  ipcMain.handle('set-config', (_event, updates) => {
+  handle('set-config', (_event, updates) => {
     const allowed = ['cmsUrl', 'cmsKey', 'displayName', 'serverPort', 'sync', 'apiClientId', 'apiClientSecret'];
     const filtered = {};
     for (const key of allowed) {
@@ -1004,17 +1173,15 @@ function setupIpcHandlers() {
     }
     if (Object.keys(filtered).length > 0) {
       saveConfig(filtered);
-      const REDACT = new Set(['cmsKey', 'apiClientSecret']);
-      const safe = Object.fromEntries(
-        Object.entries(filtered).map(([k, v]) => [k, REDACT.has(k) ? '[REDACTED]' : v])
-      );
-      console.log('[Config] Configuration updated:', safe);
+      // Names only: several values are secret, some of them inside `sync`
+      console.log('[Config] Configuration updated:', Object.keys(filtered).join(', '));
+      applySyncSettings();
     }
     return true;
   });
 
   // Get system information for hardware key generation
-  ipcMain.handle('get-system-info', () => {
+  handle('get-system-info', () => {
     const os = require('os');
     // Skip virtual/tunnel interfaces — only real LAN adapters
     const skipIfaceRe = /^(lo|wg|tun|tap|docker|br-|veth|podman|virbr)/;
@@ -1049,60 +1216,69 @@ function setupIpcHandlers() {
   // Capture screenshot using Electron's native API
   // Much better than html2canvas: captures everything including video frames,
   // composited layers, WebGL, etc. with zero DOM manipulation.
-  ipcMain.handle('capture-screenshot', async () => {
+  handle('capture-screenshot', async () => {
     if (!mainWindow || mainWindow.isDestroyed()) {
       return null;
     }
 
+    let timer;
     try {
-      const image = await mainWindow.webContents.capturePage();
+      // The page takes no new screenshot until this one is answered
+      const image = await Promise.race([
+        mainWindow.webContents.capturePage(),
+        new Promise((_resolve, reject) => {
+          timer = setTimeout(() => reject(new Error('no picture after 10 s')), 10000);
+        }),
+      ]);
       // Return as JPEG base64 (matches XMDS submitScreenShot format)
       const jpegBuffer = image.toJPEG(80);
       return jpegBuffer.toString('base64');
     } catch (error) {
       console.error('[Screenshot] Capture failed:', error.message);
       return null;
+    } finally {
+      clearTimeout(timer);
     }
   });
 
   // Get app version
-  ipcMain.handle('get-version', () => {
+  handle('get-version', () => {
     return APP_VERSION;
   });
 
   // Execute shell command (CMS widget/display commands)
   // commandString arrives in CMS format: "shell|actual_command" or bare "actual_command"
-  ipcMain.handle('execute-shell-command', async (_event, { commandString }) => {
+  handle('execute-shell-command', async (_event, { commandString }) => {
     if (!config.allowShellCommands) {
       console.warn('[Shell] Shell commands disabled (set allowShellCommands: true)');
       return { success: false, reason: 'Shell commands disabled' };
     }
-    if (!commandString) return { success: false, reason: 'Empty command' };
+    const { cmd, reason } = parseCommand(commandString);
+    if (!cmd) return { success: false, reason };
 
-    // Strip CMS type prefix (e.g., "shell|reboot" → "reboot")
-    const cmd = commandString.includes('|') ? commandString.split('|').slice(1).join('|') : commandString;
-    if (!cmd) return { success: false, reason: 'Empty command after prefix strip' };
-
-    console.log('[Shell] Executing:', cmd);
+    // Commands and their output can hold passwords: log only the program
+    const program = cmd.split(/\s+/)[0];
+    const label = program.includes('=') ? '(command)' : program;
+    console.log('[Shell] Executing:', label);
     try {
       const { stdout, stderr } = await execPromise(cmd, { timeout: 30000 });
-      console.log('[Shell] OK:', stdout.trim());
+      console.log('[Shell] OK:', label);
       return { success: true, stdout: stdout.trim(), stderr: stderr.trim() };
     } catch (error) {
-      console.error('[Shell] Failed:', error.message);
+      console.error('[Shell] Failed:', label, error.signal || `exit code ${error.code}`);
       return { success: false, reason: error.message };
     }
   });
 
   // Reload the player
-  ipcMain.on('reload-player', () => {
+  on('reload-player', () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.reload();
     }
   });
 
   // Restart the application
-  ipcMain.on('restart-app', () => {
+  on('restart-app', () => {
     app.relaunch();
     app.isQuitting = true;
     app.quit();
@@ -1113,6 +1289,7 @@ function setupIpcHandlers() {
  * Application initialization
  */
 app.whenReady().then(async () => {
+  armStartDeadline();
   console.log(`[App] Starting xiboplayer v${APP_VERSION}`);
   if (instanceName) console.log(`[App] Instance: ${instanceName}`);
   console.log(`[App] User data path: ${app.getPath('userData')}`);
@@ -1135,22 +1312,27 @@ app.whenReady().then(async () => {
   createWindow();
 
   // Setup system integrations
-  preventSystemSleep();
-  createSystemTray();
-  setupKeyboardShortcuts();
   setupIpcHandlers();
+  for (const setup of [preventSystemSleep, createSystemTray, setupKeyboardShortcuts]) {
+    try {
+      setup();
+    } catch (err) {
+      // The player works without these
+      console.error(`[App] ${setup.name} failed:`, err);
+    }
+  }
 
   // Setup auto-launch if enabled
   if (config.autoLaunch) {
     try {
-      await autoLauncher.enable();
+      await enableAutoLaunch();
     } catch (err) {
       console.warn('[AutoLaunch] Failed to enable:', err.message);
     }
   }
 
   console.log('[App] xiboplayer started successfully');
-});
+}).catch(failStart);
 
 /**
  * macOS specific: Re-create window when dock icon is clicked
@@ -1174,6 +1356,7 @@ app.on('will-quit', () => {
   if (expressServer) {
     expressServer.close();
   }
+  syncRelay?.stop();
 });
 
 /**

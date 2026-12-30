@@ -89,6 +89,8 @@ After=graphical-session.target
 Wants=graphical-session.target
 PartOf=graphical-session.target
 Documentation=https://github.com/xiboplayer/xiboplayer-electron
+# Never give up: nobody is there to start the player again
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -99,6 +101,7 @@ Environment=NODE_ENV=production
 TimeoutStopSec=10
 KillMode=mixed
 KillSignal=SIGTERM
+LimitCORE=0
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=xiboplayer
@@ -106,6 +109,20 @@ SyslogIdentifier=xiboplayer
 [Install]
 WantedBy=graphical-session.target
 SERVICE
+
+# After an update a running player must not go on with the old version
+cat > "$PKGDIR/DEBIAN/postinst" << 'POSTINST'
+#!/bin/sh
+set -e
+if [ "$1" = configure ] && [ -n "$2" ] && [ -d /run/systemd/system ]; then
+    export SYSTEMD_BUS_TIMEOUT=15s
+    for uid in $(systemctl list-units 'user@*' --legend=no | sed -n 's/.*user@\([0-9]*\)\.service.*/\1/p'); do
+        systemctl --user -M "$uid@" daemon-reload || true
+        systemctl --user -M "$uid@" try-restart xiboplayer.service || true
+    done
+fi
+POSTINST
+chmod 755 "$PKGDIR/DEBIAN/postinst"
 
 # ── Package ───────────────────────────────────────────────────────────
 pkg_write_control

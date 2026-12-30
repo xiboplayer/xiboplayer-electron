@@ -24,6 +24,7 @@
   "dependencies": {
     "@xiboplayer/proxy": "0.7.23",
     "@xiboplayer/pwa": "0.7.23",
+    "@xiboplayer/utils": "0.7.23",
     "electron-auto-launch": "latest"
   },
   "devDependencies": {

@@ -37,9 +37,14 @@ jobs:
           echo "::error::@xiboplayer/pwa@${VERSION} not published after 10 min"
           exit 1
 
-  rpm:
+  test:
     needs: [wait-for-pwa]
     if: always() && (needs.wait-for-pwa.result == 'success' || needs.wait-for-pwa.result == 'skipped')
+    uses: ./.github/workflows/test.yml
+
+  rpm:
+    needs: [wait-for-pwa, test]
+    if: always() && needs.test.result == 'success'
     uses: xiboplayer/.github/.github/workflows/build-rpm.yml@2f9f0f369ade9accb7afb1577a61d5a38e2883fc  # main
     with:
       package-name: xiboplayer-electron
@@ -54,8 +59,8 @@ jobs:
     secrets: inherit
 
   deb:
-    needs: [wait-for-pwa]
-    if: always() && (needs.wait-for-pwa.result == 'success' || needs.wait-for-pwa.result == 'skipped')
+    needs: [wait-for-pwa, test]
+    if: always() && needs.test.result == 'success'
     uses: xiboplayer/.github/.github/workflows/build-deb.yml@9af382cf12830bca426a1a99e4b59532ee72a711  # main
     with:
       package-name: xiboplayer-electron
