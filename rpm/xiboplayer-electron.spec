@@ -13,7 +13,7 @@
 %global __provides_exclude_from ^%{_libdir}/xiboplayer-electron/.*$
 
 Name:           xiboplayer-electron
-Version:        0.7.23
+Version:        0.7.25
 Release:        1%{?dist}
 Summary:        Xibo digital signage player (Electron)
 
@@ -170,6 +170,26 @@ if [ $1 -eq 0 ] ; then
 fi
 
 %changelog
+* Wed Dec 30 2026 Pau Aliagas <pau@xiboplayer.org> - 0.7.25-1
+- @xiboplayer/* 0.7.25
+- fix: restart after updates on Rocky, skip unreadable certificates, document Debian
+- fix!: check certificates by default and trust those of the system
+- fix(capture): give the page itself when it asks to capture the screen
+- fix: do not start two players at login
+- fix: leave the answers of the local server as they are
+- fix: never lose the display's identity over a damaged config.json
+- fix: pointer after a reload, page log and stuck screenshots
+- fix(packaging): restart a running player after an update
+- fix: give the sync relay the port set in the CMS
+- fix: run CMS commands that contain a pipe
+- fix: keep the window on the player and limit what other sites get
+- fix: keep secrets out of the log and config.json private
+- fix: recover from a page that hangs, fails to load or keeps crashing
+- fix: do not wait for a click when the port is taken
+- fix: end the process when start-up fails
+- fix(service): never stop restarting the player
+- fix(rpm): do not claim to provide the bundled libraries
+
 * Wed Nov 18 2026 Pau Aliagas <linuxnow@gmail.com> - 0.7.23-1
 - Build RPMs for Fedora 44 and 45; bump @xiboplayer/* to 0.7.23
 

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.7.25 (2026-12-30)
+
+- @xiboplayer/* 0.7.25
+- fix: restart after updates on Rocky, skip unreadable certificates, document Debian
+- fix!: check certificates by default and trust those of the system
+- fix(capture): give the page itself when it asks to capture the screen
+- fix: do not start two players at login
+- fix: leave the answers of the local server as they are
+- fix: never lose the display's identity over a damaged config.json
+- fix: pointer after a reload, page log and stuck screenshots
+- fix(packaging): restart a running player after an update
+- fix: give the sync relay the port set in the CMS
+- fix: run CMS commands that contain a pipe
+- fix: keep the window on the player and limit what other sites get
+- fix: keep secrets out of the log and config.json private
+- fix: recover from a page that hangs, fails to load or keeps crashing
+- fix: do not wait for a click when the port is taken
+- fix: end the process when start-up fails
+- fix(service): never stop restarting the player
+- fix(rpm): do not claim to provide the bundled libraries
+
 ## Unreleased
 
 ### Breaking

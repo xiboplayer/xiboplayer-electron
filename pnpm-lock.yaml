@@ -9,14 +9,14 @@ importers:
   .:
     dependencies:
       '@xiboplayer/proxy':
-        specifier: 0.7.23
-        version: 0.7.23
+        specifier: 0.7.25
+        version: 0.7.25
       '@xiboplayer/pwa':
-        specifier: 0.7.23
-        version: 0.7.23
+        specifier: 0.7.25
+        version: 0.7.25
       '@xiboplayer/utils':
-        specifier: 0.7.23
-        version: 0.7.23
+        specifier: 0.7.25
+        version: 0.7.25
       electron-auto-launch:
         specifier: 5.0.7
         version: 5.0.7
@@ -73,11 +73,6 @@ packages:
     engines: {node: '>=12.0.0'}
     hasBin: true
 
-  '@electron/rebuild@4.2.0':
-    resolution: {integrity: sha512-RKL/O+jGoXJMxrx/5771y1n0xTKmFuOYGO3gMmwypBM6rsH0kou0mswwdXA2JrhIkE4xyC7v9vGk0n6NPzgOxQ==}
-    engines: {node: '>=22.12.0'}
-    hasBin: true
-
   '@electron/rebuild@4.2.1':
     resolution: {integrity: sha512-IS4pG3BysRrCLJ8xTAfvg+IQDbiUoAzdJy2SfjcYKnLDy5DpCdjnPdhS5Zf5UMfrkB24xu0KC+TqcOxg+eG+6w==}
     engines: {node: '>=22.12.0'}
@@ -126,74 +121,74 @@ packages:
     resolution: {integrity: sha512-9QOtNffcOF/c1seMCDnjckb3R9WHcG34tky+FHpNKKCW0wc/scYLwMtO+ptyGUfMW0/b/n4qRiALlaFHc9Oj7Q==}
     engines: {node: '>= 10.0.0'}
 
-  '@napi-rs/canvas-android-arm64@0.1.100':
-    resolution: {integrity: sha512-hjhCKhntPv9+t4ckHymdx0phYNcVW+GKQR6Lzw2zE+pOVjOplSmtx9nNNknTjbEDLcuLZqA1y8ufKg1XfgftzQ==}
+  '@napi-rs/canvas-android-arm64@1.2.1':
+    resolution: {integrity: sha512-CtM+0Xieqc8jMyIm6sPLbnvDut4/BmSAP+HQnbbwPcw3ZG+bY1NhwndtpOzAPcNbIPyWuiShSF99/Ja7vYeXbw==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [android]
 
-  '@napi-rs/canvas-darwin-arm64@0.1.100':
-    resolution: {integrity: sha512-2PcswRaC7Ly645DGt88///zuFDhJxJYdKAs1uU3mfk1atYkXufgcgLfBpk6Tm12nCQBaNt1wpybuPZ4qOhTo8A==}
+  '@napi-rs/canvas-darwin-arm64@1.2.1':
+    resolution: {integrity: sha512-DazlaWwTa1xIdROpA8e95ttU4yNedl6brXbqBm+upoQ/1WIpmDu4zwanYp6ftGIbrjMld/OjJK15kFrDPWLoEQ==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [darwin]
 
-  '@napi-rs/canvas-darwin-x64@0.1.100':
-    resolution: {integrity: sha512-ePNZtj7pNIva/siZMg+HmbeozkIjqUIYdoymH8HaA3qK7LfzFN4WMBM8G6HQ9ZC+H3+Dnn5pqtiXpgLykaPOhw==}
+  '@napi-rs/canvas-darwin-x64@1.2.1':
+    resolution: {integrity: sha512-XU9zFjeRusfeP49/Dk4CNqvMzxOiBtrl6Qoyndp2Wxk0LhJxgiUhhSMGLIripipZZKfKJOo1h/k8FswMVk0PuA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [darwin]
 
-  '@napi-rs/canvas-linux-arm-gnueabihf@0.1.100':
-    resolution: {integrity: sha512-d5cDB48oWFGU8/XPhUOFAlySgb/VAu7D+s8fi55K1Pcfg8aPplHWqMgibhVLU8ky7Pyg/fuiVLz4Nf3JrSTuUA==}
+  '@napi-rs/canvas-linux-arm-gnueabihf@1.2.1':
+    resolution: {integrity: sha512-24R1MI8ZcWSrqU5rD+hRelWsoExMc4Bo8vRbIIge4f5X97P4pvrPMIMV0e5szSyU9y5aF8gA+CCXwWWRwFthYg==}
     engines: {node: '>= 10'}
     cpu: [arm]
     os: [linux]
 
-  '@napi-rs/canvas-linux-arm64-gnu@0.1.100':
-    resolution: {integrity: sha512-rDxgxRu69RvDlX/bh9o22DxLsGr8EqsNgotL9+RwQE1S0b0cqeatqsw6aW45mukm0B42DIAaAacKaYQ8cqS1nw==}
+  '@napi-rs/canvas-linux-arm64-gnu@1.2.1':
+    resolution: {integrity: sha512-2pxxAlQ3wTYxqZnuqXhQbE4sTvLC1/dYkuPpudggCgvQXRb6KYm6K01UAL2kWqpkTqFmy6kHfIjLJ/86vQhOnQ==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
 
-  '@napi-rs/canvas-linux-arm64-musl@0.1.100':
-    resolution: {integrity: sha512-K3mDW66N+xT2/V439u1alFANiBUjdEx2gLiNYnCmUsva5jZMxWTjafBYwTzYK+EMFMHrUoabuU+T1BIP5CgbYQ==}
+  '@napi-rs/canvas-linux-arm64-musl@1.2.1':
+    resolution: {integrity: sha512-+Ksk8ilbmbA4oMu+BfOL/WZMeDY0Z40TblthqS8Ssr6K7MFXh9707O1H3uJcVx3H7plXWsDuycGai20FBRO0sg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
 
-  '@napi-rs/canvas-linux-riscv64-gnu@0.1.100':
-    resolution: {integrity: sha512-mooqUBTIsccZpnoQC4NgrC1v6C1vof39etLNMnBwCY+p0gajWJvAHLGQ6g/gGyS5YrpDW+GefSN4+Cvcr08UWw==}
+  '@napi-rs/canvas-linux-riscv64-gnu@1.2.1':
+    resolution: {integrity: sha512-B7Y0cljUn/kTmDiSJ7q94axEvQMJLoJZX8FDf8+JdvAkQiUR2tHnDomGIxtHsvXGmzf3UE736YdtvNLEfCDjdg==}
     engines: {node: '>= 10'}
     cpu: [riscv64]
     os: [linux]
 
-  '@napi-rs/canvas-linux-x64-gnu@0.1.100':
-    resolution: {integrity: sha512-1eCvkDCazm7FFhsT7DfGOdSaHgZVK3bt/dSBl5EWHOWmnz+I7j8tPseJqqD81NF+MH21jKUK4wQSDjN0mdhnTg==}
+  '@napi-rs/canvas-linux-x64-gnu@1.2.1':
+    resolution: {integrity: sha512-1/7y8Yx589PcQE8Xuvc0ZLRwEsjA1FonfV+ZWUS4s+pwI6Aa5i+VHUhAv+pR1692A+mIjuaH5FpH89+CFK0Nng==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
 
-  '@napi-rs/canvas-linux-x64-musl@0.1.100':
-    resolution: {integrity: sha512-20arT6lnI19S68qNlii73TSEDbECNgzMz2EpldC1V3mZFuRkeujXkcebRk0LRJe9SEUAooYiLokfMViY8IX7yA==}
+  '@napi-rs/canvas-linux-x64-musl@1.2.1':
+    resolution: {integrity: sha512-fiO90vFdt9Kq3v+sPHSczzbpRi2CTMx6NQdfD31zfJFeouXVR8EeiGyHpXuV5wwE6ui7IQLmVTHq7Uz3V0xq/w==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
 
-  '@napi-rs/canvas-win32-arm64-msvc@0.1.100':
-    resolution: {integrity: sha512-DZFFT1wIAg37LJw37yhMRFfjATd3vTQzjZ1Yki8u2vhO6Hi5VE6BVaGQ1aaDu7xb4iMErz+9EOwjpS7xcxFeBw==}
+  '@napi-rs/canvas-win32-arm64-msvc@1.2.1':
+    resolution: {integrity: sha512-COZrzxhGGpWwP+3xMtppDz3J7ycLKsIZfClKxAmJRZFR5sVmiujy+ShnMyzmQtzTzpFInxkzQ35maAxYjR88kA==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [win32]
 
-  '@napi-rs/canvas-win32-x64-msvc@0.1.100':
-    resolution: {integrity: sha512-MyT1j3mHC2+Lu4pBi9mKyMJhtP6U7k7EldY7sj/uS5gJA65gTXt8MefJQXLJo5d/vZbuWmfxzkEUNc/urV3pHA==}
+  '@napi-rs/canvas-win32-x64-msvc@1.2.1':
+    resolution: {integrity: sha512-oPzPLrFlox/NAcqVVT8mHaXF0FsQ2XXX3nWy/l5yV/NksxBf9V/nnCes+O5fz+xzzwDNVjL5EOk7+siz5HmfCA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
 
-  '@napi-rs/canvas@0.1.100':
-    resolution: {integrity: sha512-xglYA6q3XO5P3BNJYxVZ1IV7DLVjp1Py6nwag88YntrS+3vKHyYcMqXVS4ZztJmwz2uGvz1FWhI/4LgbR5uQDA==}
+  '@napi-rs/canvas@1.2.1':
+    resolution: {integrity: sha512-dTFJYKi4eE9Yr9FlLi7hN/Q+15VVmpnA1HrKkTzGQuWiVw5MWBL2reLXAaXUMENmzKxtlqYCtCp1NIeQqx+uEA==}
     engines: {node: '>= 10'}
 
   '@napi-rs/wasm-runtime@1.2.3':
@@ -387,59 +382,59 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
-  '@xiboplayer/cache@0.7.23':
-    resolution: {integrity: sha512-M9w8RCcODD5GPnfLNU02NrpVZht7AZ1EYD1Zk+m6DiXsvONYdh75Uxvd0RYaONFVXnrVZK6CLdc/paAV+IDqwA==}
+  '@xiboplayer/cache@0.7.25':
+    resolution: {integrity: sha512-4XNANEcvOPPq7xQclpE+BPWvY6vZlxuP4IGaSXn+AalPDk0Az8SAdNECoRq0TVxGLZ2anFVjGxD8p5WevYQ9zw==}
 
-  '@xiboplayer/core@0.7.23':
-    resolution: {integrity: sha512-81OA37N608MtF4B5ZY5n+cFHCxmPJZGnti1tBLg4oTDW81uq/xLVrrE6mW9QHYikeJgIulajb1DOktUwFk834A==}
+  '@xiboplayer/core@0.7.25':
+    resolution: {integrity: sha512-1t4VUAiTjW64Vm4uvtIA5ZQF9KJqf5s5Kr4AJPUQp1uzmx9JrVT+EL954C7Lns6WdcK+ixmYU45lzcwn4bwgng==}
     peerDependencies:
-      '@xiboplayer/cache': 0.7.23
-      '@xiboplayer/renderer': 0.7.23
-      '@xiboplayer/schedule': 0.7.23
-      '@xiboplayer/xmds': 0.7.23
+      '@xiboplayer/cache': 0.7.25
+      '@xiboplayer/renderer': 0.7.25
+      '@xiboplayer/schedule': 0.7.25
+      '@xiboplayer/xmds': 0.7.25
 
-  '@xiboplayer/crypto@0.7.23':
-    resolution: {integrity: sha512-fIobn+SgkMBRvPb3K9qEQNRKpmjTTHctXx0aYFER69cdyHsXMUX2uEoMw7i2yvf0ok5td3lfxeLCFUtTT3N72g==}
+  '@xiboplayer/crypto@0.7.25':
+    resolution: {integrity: sha512-ZgABacXoRWxTOQmfHB0V7QbcDvnkOWtyG4T4Ps6adpEI1ObOfINWz+zyynXr8pzzJXaWgQj9McEzhs+JJ7LLJw==}
 
-  '@xiboplayer/datasource@0.7.23':
-    resolution: {integrity: sha512-upC37jpuhPh1v2xkcbCHXvK9iesH1tTj569A58qk++4UfeQWsdvwb+3+/1gx8MOcKPrEB+PA/uhWFrCilPfQbA==}
+  '@xiboplayer/datasource@0.7.25':
+    resolution: {integrity: sha512-Fln75dYDJl/SLN0ECDj3ig9LEDpuWv9n41u7ejl1FFqVVcJ8T/G48lQoksVAJOMJpGjkUxkwGahMlmsvSrJH9g==}
 
-  '@xiboplayer/expr@0.7.23':
-    resolution: {integrity: sha512-co/qOfcAiAAuTzB4/FUOxfPNtKB12d9O7H526qps2QEtCo2azAAkI8XFsvehDGfgvkmG59k7jHw2GXiydavFXQ==}
+  '@xiboplayer/expr@0.7.25':
+    resolution: {integrity: sha512-DJarZufgSSZINocYTWF5STDmX1wTaqSyHFUyXTRMYSqhlbzixCJWYJSizhUUm3QlqZ3Osst7DAmOoADbrYL12w==}
 
-  '@xiboplayer/proxy@0.7.23':
-    resolution: {integrity: sha512-64KHacTXtV6kslAMBrbCKM9/iRyjTd6D17yrk1pAE+GgyAfrYFf5aGj6LUz0mYYTlbYyNNp3pmLKNKkDCRvG4w==}
+  '@xiboplayer/proxy@0.7.25':
+    resolution: {integrity: sha512-O9zMsSmPoE4Pva3rLDcSts4Dn2GmTi4vlB7X+0EEjBpLp6mhWzxABJbHmg3JWJLMOx1tHdLMxx/CEazx18dB+Q==}
     hasBin: true
 
-  '@xiboplayer/pwa@0.7.23':
-    resolution: {integrity: sha512-3gAbsL3baLO7Ku4A++GUrcQK2uY/ZE9hxzz23cGDrJyCbHqLaH9iNQTrlS1K18LkJUXw9LFh5V1L58GDh0ysaw==}
+  '@xiboplayer/pwa@0.7.25':
+    resolution: {integrity: sha512-RQhTxXGPycglVq43UvxlFKqblGN6vVyvTLuz8mvMdo4odIFA1aWYfXG9EwuK8lN4SGRVRL7KnKyLt/GOrKDAmg==}
 
-  '@xiboplayer/renderer@0.7.23':
-    resolution: {integrity: sha512-L0InlNsIWhnwyztOd1O4DZRy24WmFGPMY3QC+YsX81Md0TQ/qnbIrHcu1XOR+2v9kmJl8WkAcWtDTiSMnf9kYA==}
+  '@xiboplayer/renderer@0.7.25':
+    resolution: {integrity: sha512-C+vufIESKsNPGppwEw+CIM4AowmV1wtO7bYif8JBZPh/fl2tus2RGk8RzzEZ0W1txkaW9Vng0BvG8kpBXlqPow==}
 
-  '@xiboplayer/schedule@0.7.23':
-    resolution: {integrity: sha512-uemiOXMvT2s4MxAZKmZxJZN+5ZGiOxShQYlCTZr0gRlckHphfietYttI7RNilIGVOW70W4p7bMHGeZu3by2WuA==}
+  '@xiboplayer/schedule@0.7.25':
+    resolution: {integrity: sha512-l4XAWS1Vc+k0+hBDe55W+Ol8RqRjSNAidvV+A7WJTAyHBnugfpzzt/+c6xseFiSzunu8olcUyGvutbCVI7xERw==}
 
-  '@xiboplayer/settings@0.7.23':
-    resolution: {integrity: sha512-50dpHV0EFff7E9qjXGYHfzgS6uYDNgthbSiZuZFdAKaOZvQKcUIxEMFQ8ssb30NnQkf09vWVb3Z2g3FqauYLOA==}
+  '@xiboplayer/settings@0.7.25':
+    resolution: {integrity: sha512-dITBM76e2M0L7RfgAa2tiFIGAG9edhzPb+lPk46nHsPbpc5eJf7k2Onu+A69NSzpOjrPI5rFz2dGWywy3uc6EQ==}
 
-  '@xiboplayer/stats@0.7.23':
-    resolution: {integrity: sha512-YTW5dyEyc+r6gBAje47Odsmbdp2RndQ0pG7x9mvwTcKTukcW+Y0bFzWBndb+kA1GydTHZasi1AMXwcsd/stZSA==}
+  '@xiboplayer/stats@0.7.25':
+    resolution: {integrity: sha512-d7mbsPrBiL2sfE8qmDHjXDB+/7fAGTXHKB/LAFAv5DhEdXEDJLO20Hc2f/ta0TWB5bwAqhQmip9Fd8qie5FTkQ==}
 
-  '@xiboplayer/sw@0.7.23':
-    resolution: {integrity: sha512-W3iP5KqlGdXlGGhbubloP4h29vy5ndudS1/6C5S7s+DaOXYyknE+V3z9jRIyujx8Ecdo+zK9uuNHlexpWZIEOA==}
+  '@xiboplayer/sw@0.7.25':
+    resolution: {integrity: sha512-TShhjnZuF0UDUkGLnqKPE8Pmq9BoYfPxmtnRLrBG9iXsqsW8G+Dkj/9w1x/bt/cDpp0jAmDyYs0TrGov1Uiaew==}
 
-  '@xiboplayer/sync@0.7.23':
-    resolution: {integrity: sha512-e1OTArbYDzgq743ju5O+9Bbv+261zOvxVO1+bYs/rS1PwbkOSYdLKOc5Fk9abkjQt/AwFpy7JSshBF/yazua7A==}
+  '@xiboplayer/sync@0.7.25':
+    resolution: {integrity: sha512-4z4DBJdK4yqSasMWRHGqmXCHafP45qZ8VdTZTJdBWRQ0oRfBB4EdNoIG87rh4oJejd+HZ+e97qS39BjVwaMUug==}
 
-  '@xiboplayer/utils@0.7.23':
-    resolution: {integrity: sha512-MmP0bvUEdfQQ2/xhNE4R11OJZg4+a4d2a5v4yzKL6f4WYhnrTksjVX+iAztDjz7bxq8piFas+bk7ZRCUOm8ZQA==}
+  '@xiboplayer/utils@0.7.25':
+    resolution: {integrity: sha512-SLATyEg6o+6lsVYlI5HGDbTZApdqSpEwk0a1ld2T2Gwm+mv+/J4geV5xjDznAxXiaoVHOwLy7Jc9+Vt+qhpyjw==}
 
-  '@xiboplayer/xmds@0.7.23':
-    resolution: {integrity: sha512-wRmXY1x5J+7O8vFK/eC+1tq9wEBuIfUBAmTL59k3sudQn2HWyoSzk8ziJW80DQzY2kcbQyzN7MXOO7Kf9zx5TA==}
+  '@xiboplayer/xmds@0.7.25':
+    resolution: {integrity: sha512-c7HzBRUWLw6xTiUwQjS5Hd4KyxIdupjgsmC48X/JonFO/S30LPZYbnWUS26ga3sW5a5sAFMqY6gj238pBgqAjQ==}
 
-  '@xiboplayer/xmr@0.7.23':
-    resolution: {integrity: sha512-uNr+7qoSDn9uNoOFVY/0cBKZ6CRIffItzUpp7HNRH5YhNZrfoRI3Imn4arWw9jXNFEh2hNynlNYQ0nOFOMufRw==}
+  '@xiboplayer/xmr@0.7.25':
+    resolution: {integrity: sha512-fWrmWPvgbyj9pgJ9UWt39b66cJMS33QXhpuJGYhqB04pqUw8HVyuK3B7vjSMM4yKl8IxbwqPcKkkDQYT6k8oFw==}
 
   '@xmldom/xmldom@0.8.15':
     resolution: {integrity: sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==}
@@ -660,13 +655,9 @@ packages:
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
 
-  content-disposition@1.1.0:
-    resolution: {integrity: sha512-5jRCH9Z/+DRP7rkvY83B+yGIGX96OYdJmzngqnw2SBSxqCFPd0w2km3s5iawpGX8krnwSGmF0FW5Nhr0Hfai3g==}
+  content-disposition@2.0.1:
+    resolution: {integrity: sha512-e+H0ZXHSWYrENhQzw1LPuP4oF5MzVKmDU6d3hxlvaPEYLLg62MxtQNPRx4SYSuYJSBUgnQIG4HIN2tEtNv7Dog==}
     engines: {node: '>=18'}
-
-  content-type@1.0.5:
-    resolution: {integrity: sha512-nTjqfcBFEipKdXCv4YDQWCfmcLZKm81ldF0pAopTvyrFGVbcR6P/VAAd5G7N+0tTr8QqiU0tFadD6FK4NtJwOA==}
-    engines: {node: '>= 0.6'}
 
   content-type@2.1.0:
     resolution: {integrity: sha512-mj7UPXE0jaqaOsukNZRUEfEi2AcL7C/vwmwcHV0O97eO1E1pxBZuyjlZrx5seTaNBg1U6+o35wpa35Qfcc+7ag==}
@@ -865,8 +856,8 @@ packages:
   exponential-backoff@3.1.3:
     resolution: {integrity: sha512-ZgEeZXj30q+I0EN+CbSSpIyPaJ5HVQD18Z1m+u1FXbAeT94mr1zw50q4q6jiiC447Nl/YTcIYSAftiGqetwXCA==}
 
-  express@5.2.1:
-    resolution: {integrity: sha512-hIS4idWWai69NezIdRt2xFVofaF4j+6INOpJlVOLDO8zXGpUVEVzIYk12UUi2JzjEzWL3IOAxcTubgz9Po0yXw==}
+  express@5.3.0:
+    resolution: {integrity: sha512-qCqy1xSoaugxOD4IVHb1ZWdkvCF2W3aE2okKouWj8VwJ+ztskSiXoBnCSJqfKT+cVPJhuJqe9YLbY425+Zh00g==}
     engines: {node: '>= 18'}
 
   fast-deep-equal@3.1.3:
@@ -1370,8 +1361,8 @@ packages:
   path-to-regexp@8.4.2:
     resolution: {integrity: sha512-qRcuIdP69NPm4qbACK+aDogI5CBDMi1jKe0ry5rSQJz8JVLsC7jV8XpiJjGRLLol3N+R5ihGYcrPLTno6pAdBA==}
 
-  pdfjs-dist@5.7.284:
-    resolution: {integrity: sha512-h4EdYQczmGhbOlqc3PPZwxevn7ApdWPbovAuWXOB/DjIyigSnwfy2oze7c6mRcSr9XgLp3eN3EeL4DyySTPMFw==}
+  pdfjs-dist@6.5.438:
+    resolution: {integrity: sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==}
     engines: {node: '>=22.13.0 || >=24'}
 
   pe-library@0.4.1:
@@ -1430,8 +1421,8 @@ packages:
   proper-lockfile@4.1.2:
     resolution: {integrity: sha512-TjNPblN4BwAWMXU8s9AEz4JmQxnD1NNL7bNOY/AKUzyamc379FWASUhc/K1pL2noVb+XmZKLL68cjzLsiOAMaA==}
 
-  proxy-addr@2.0.7:
-    resolution: {integrity: sha512-llQsMLSUDUPT44jdrU/O37qlnifitDP+ZwrmmZcoSKyLKvtZxpyV0n2/bD/N4tBAAZ/gJEdZU7KMraoK1+XYAg==}
+  proxy-addr@2.0.8:
+    resolution: {integrity: sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ==}
     engines: {node: '>= 0.10'}
 
   pump@3.0.4:
@@ -1709,6 +1700,10 @@ packages:
     resolution: {integrity: sha512-RYONW2MeafgYlkVOKYKkA/Ag7BmXqgIWCa8t1m0JcxrQg9pI9lEqRhAOruOBCbAohOa/gkCF+iPi9hrgvTzu6Q==}
     engines: {node: '>=20.18.1'}
 
+  undici@7.30.5:
+    resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
+    engines: {node: '>=20.18.1'}
+
   universalify@0.1.2:
     resolution: {integrity: sha512-rBJeI5CXAlmy1pV+617WB9J63U6XcazHHF2f2dbJix4XzpUF0RS3Zbj0FGIOCAva5P/d/GBOYaACQ1w+0azUkg==}
     engines: {node: '>= 4.0.0'}
@@ -1861,8 +1856,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.21.3:
-    resolution: {integrity: sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -1969,17 +1964,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@electron/rebuild@4.2.0':
-    dependencies:
-      '@malept/cross-spawn-promise': 2.0.0
-      debug: 4.4.3
-      node-abi: 4.35.0
-      node-api-version: 0.2.1
-      node-gyp: 12.4.0
-      read-binary-file-arch: 1.0.6
-    transitivePeerDependencies:
-      - supports-color
-
   '@electron/rebuild@4.2.1':
     dependencies:
       '@malept/cross-spawn-promise': 2.0.0
@@ -2058,52 +2042,52 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@napi-rs/canvas-android-arm64@0.1.100':
+  '@napi-rs/canvas-android-arm64@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-darwin-arm64@0.1.100':
+  '@napi-rs/canvas-darwin-arm64@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-darwin-x64@0.1.100':
+  '@napi-rs/canvas-darwin-x64@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-linux-arm-gnueabihf@0.1.100':
+  '@napi-rs/canvas-linux-arm-gnueabihf@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-linux-arm64-gnu@0.1.100':
+  '@napi-rs/canvas-linux-arm64-gnu@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-linux-arm64-musl@0.1.100':
+  '@napi-rs/canvas-linux-arm64-musl@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-linux-riscv64-gnu@0.1.100':
+  '@napi-rs/canvas-linux-riscv64-gnu@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-linux-x64-gnu@0.1.100':
+  '@napi-rs/canvas-linux-x64-gnu@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-linux-x64-musl@0.1.100':
+  '@napi-rs/canvas-linux-x64-musl@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-win32-arm64-msvc@0.1.100':
+  '@napi-rs/canvas-win32-arm64-msvc@1.2.1':
     optional: true
 
-  '@napi-rs/canvas-win32-x64-msvc@0.1.100':
+  '@napi-rs/canvas-win32-x64-msvc@1.2.1':
     optional: true
 
-  '@napi-rs/canvas@0.1.100':
+  '@napi-rs/canvas@1.2.1':
     optionalDependencies:
-      '@napi-rs/canvas-android-arm64': 0.1.100
-      '@napi-rs/canvas-darwin-arm64': 0.1.100
-      '@napi-rs/canvas-darwin-x64': 0.1.100
-      '@napi-rs/canvas-linux-arm-gnueabihf': 0.1.100
-      '@napi-rs/canvas-linux-arm64-gnu': 0.1.100
-      '@napi-rs/canvas-linux-arm64-musl': 0.1.100
-      '@napi-rs/canvas-linux-riscv64-gnu': 0.1.100
-      '@napi-rs/canvas-linux-x64-gnu': 0.1.100
-      '@napi-rs/canvas-linux-x64-musl': 0.1.100
-      '@napi-rs/canvas-win32-arm64-msvc': 0.1.100
-      '@napi-rs/canvas-win32-x64-msvc': 0.1.100
+      '@napi-rs/canvas-android-arm64': 1.2.1
+      '@napi-rs/canvas-darwin-arm64': 1.2.1
+      '@napi-rs/canvas-darwin-x64': 1.2.1
+      '@napi-rs/canvas-linux-arm-gnueabihf': 1.2.1
+      '@napi-rs/canvas-linux-arm64-gnu': 1.2.1
+      '@napi-rs/canvas-linux-arm64-musl': 1.2.1
+      '@napi-rs/canvas-linux-riscv64-gnu': 1.2.1
+      '@napi-rs/canvas-linux-x64-gnu': 1.2.1
+      '@napi-rs/canvas-linux-x64-musl': 1.2.1
+      '@napi-rs/canvas-win32-arm64-msvc': 1.2.1
+      '@napi-rs/canvas-win32-x64-msvc': 1.2.1
     optional: true
 
   '@napi-rs/wasm-runtime@1.2.3(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)':
@@ -2262,99 +2246,100 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
-  '@xiboplayer/cache@0.7.23':
+  '@xiboplayer/cache@0.7.25':
     dependencies:
-      '@xiboplayer/utils': 0.7.23
+      '@xiboplayer/utils': 0.7.25
       spark-md5: 3.0.2
 
-  '@xiboplayer/core@0.7.23(@xiboplayer/cache@0.7.23)(@xiboplayer/renderer@0.7.23)(@xiboplayer/schedule@0.7.23)(@xiboplayer/xmds@0.7.23)':
+  '@xiboplayer/core@0.7.25(@xiboplayer/cache@0.7.25)(@xiboplayer/renderer@0.7.25)(@xiboplayer/schedule@0.7.25)(@xiboplayer/xmds@0.7.25)':
     dependencies:
-      '@xiboplayer/cache': 0.7.23
-      '@xiboplayer/renderer': 0.7.23
-      '@xiboplayer/schedule': 0.7.23
-      '@xiboplayer/utils': 0.7.23
-      '@xiboplayer/xmds': 0.7.23
+      '@xiboplayer/cache': 0.7.25
+      '@xiboplayer/renderer': 0.7.25
+      '@xiboplayer/schedule': 0.7.25
+      '@xiboplayer/utils': 0.7.25
+      '@xiboplayer/xmds': 0.7.25
 
-  '@xiboplayer/crypto@0.7.23': {}
+  '@xiboplayer/crypto@0.7.25': {}
 
-  '@xiboplayer/datasource@0.7.23':
+  '@xiboplayer/datasource@0.7.25':
     dependencies:
-      '@xiboplayer/utils': 0.7.23
+      '@xiboplayer/utils': 0.7.25
 
-  '@xiboplayer/expr@0.7.23':
+  '@xiboplayer/expr@0.7.25':
     dependencies:
       fzstd: 0.1.1
 
-  '@xiboplayer/proxy@0.7.23':
+  '@xiboplayer/proxy@0.7.25':
     dependencies:
-      '@xiboplayer/utils': 0.7.23
+      '@xiboplayer/utils': 0.7.25
       bonjour-service: 1.4.4
       cors: 2.8.6
-      express: 5.2.1
-      ws: 8.21.3
+      express: 5.3.0
+      undici: 7.30.5
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - supports-color
       - utf-8-validate
 
-  '@xiboplayer/pwa@0.7.23':
+  '@xiboplayer/pwa@0.7.25':
     dependencies:
-      '@xiboplayer/cache': 0.7.23
-      '@xiboplayer/core': 0.7.23(@xiboplayer/cache@0.7.23)(@xiboplayer/renderer@0.7.23)(@xiboplayer/schedule@0.7.23)(@xiboplayer/xmds@0.7.23)
-      '@xiboplayer/crypto': 0.7.23
-      '@xiboplayer/datasource': 0.7.23
-      '@xiboplayer/expr': 0.7.23
-      '@xiboplayer/renderer': 0.7.23
-      '@xiboplayer/schedule': 0.7.23
-      '@xiboplayer/settings': 0.7.23
-      '@xiboplayer/stats': 0.7.23
-      '@xiboplayer/sw': 0.7.23
-      '@xiboplayer/sync': 0.7.23
-      '@xiboplayer/utils': 0.7.23
-      '@xiboplayer/xmds': 0.7.23
-      '@xiboplayer/xmr': 0.7.23
+      '@xiboplayer/cache': 0.7.25
+      '@xiboplayer/core': 0.7.25(@xiboplayer/cache@0.7.25)(@xiboplayer/renderer@0.7.25)(@xiboplayer/schedule@0.7.25)(@xiboplayer/xmds@0.7.25)
+      '@xiboplayer/crypto': 0.7.25
+      '@xiboplayer/datasource': 0.7.25
+      '@xiboplayer/expr': 0.7.25
+      '@xiboplayer/renderer': 0.7.25
+      '@xiboplayer/schedule': 0.7.25
+      '@xiboplayer/settings': 0.7.25
+      '@xiboplayer/stats': 0.7.25
+      '@xiboplayer/sw': 0.7.25
+      '@xiboplayer/sync': 0.7.25
+      '@xiboplayer/utils': 0.7.25
+      '@xiboplayer/xmds': 0.7.25
+      '@xiboplayer/xmr': 0.7.25
       html2canvas: 1.4.1
 
-  '@xiboplayer/renderer@0.7.23':
+  '@xiboplayer/renderer@0.7.25':
     dependencies:
-      '@xiboplayer/cache': 0.7.23
-      '@xiboplayer/expr': 0.7.23
-      '@xiboplayer/schedule': 0.7.23
-      '@xiboplayer/utils': 0.7.23
-      pdfjs-dist: 5.7.284
+      '@xiboplayer/cache': 0.7.25
+      '@xiboplayer/expr': 0.7.25
+      '@xiboplayer/schedule': 0.7.25
+      '@xiboplayer/utils': 0.7.25
+      pdfjs-dist: 6.5.438
 
-  '@xiboplayer/schedule@0.7.23':
+  '@xiboplayer/schedule@0.7.25':
     dependencies:
-      '@xiboplayer/utils': 0.7.23
+      '@xiboplayer/utils': 0.7.25
 
-  '@xiboplayer/settings@0.7.23':
+  '@xiboplayer/settings@0.7.25':
     dependencies:
-      '@xiboplayer/utils': 0.7.23
+      '@xiboplayer/utils': 0.7.25
 
-  '@xiboplayer/stats@0.7.23':
+  '@xiboplayer/stats@0.7.25':
     dependencies:
-      '@xiboplayer/utils': 0.7.23
+      '@xiboplayer/utils': 0.7.25
 
-  '@xiboplayer/sw@0.7.23':
+  '@xiboplayer/sw@0.7.25':
     dependencies:
-      '@xiboplayer/cache': 0.7.23
-      '@xiboplayer/utils': 0.7.23
+      '@xiboplayer/cache': 0.7.25
+      '@xiboplayer/utils': 0.7.25
 
-  '@xiboplayer/sync@0.7.23':
+  '@xiboplayer/sync@0.7.25':
     dependencies:
-      '@xiboplayer/utils': 0.7.23
+      '@xiboplayer/utils': 0.7.25
 
-  '@xiboplayer/utils@0.7.23':
+  '@xiboplayer/utils@0.7.25':
     dependencies:
-      '@xiboplayer/crypto': 0.7.23
+      '@xiboplayer/crypto': 0.7.25
 
-  '@xiboplayer/xmds@0.7.23':
+  '@xiboplayer/xmds@0.7.25':
     dependencies:
-      '@xiboplayer/utils': 0.7.23
+      '@xiboplayer/utils': 0.7.25
 
-  '@xiboplayer/xmr@0.7.23':
+  '@xiboplayer/xmr@0.7.25':
     dependencies:
-      '@xiboplayer/utils': 0.7.23
+      '@xiboplayer/utils': 0.7.25
 
   '@xmldom/xmldom@0.8.15': {}
 
@@ -2449,7 +2434,7 @@ snapshots:
       '@electron/get': 3.1.0
       '@electron/notarize': 2.5.0
       '@electron/osx-sign': 1.3.3
-      '@electron/rebuild': 4.2.0
+      '@electron/rebuild': 4.2.1
       '@electron/universal': 2.0.3
       '@malept/flatpak-bundler': 0.4.0
       '@types/fs-extra': 9.0.13
@@ -2677,9 +2662,7 @@ snapshots:
 
   concat-map@0.0.1: {}
 
-  content-disposition@1.1.0: {}
-
-  content-type@1.0.5: {}
+  content-disposition@2.0.1: {}
 
   content-type@2.1.0: {}
 
@@ -2912,12 +2895,12 @@ snapshots:
 
   exponential-backoff@3.1.3: {}
 
-  express@5.2.1:
+  express@5.3.0:
     dependencies:
       accepts: 2.0.0
       body-parser: 2.3.0
-      content-disposition: 1.1.0
-      content-type: 1.0.5
+      content-disposition: 2.0.1
+      content-type: 2.1.0
       cookie: 0.7.2
       cookie-signature: 1.2.2
       debug: 4.4.3
@@ -2933,7 +2916,7 @@ snapshots:
       on-finished: 2.4.1
       once: 1.4.0
       parseurl: 1.3.3
-      proxy-addr: 2.0.7
+      proxy-addr: 2.0.8
       qs: 6.16.0
       range-parser: 1.3.0
       router: 2.2.0
@@ -3413,9 +3396,9 @@ snapshots:
 
   path-to-regexp@8.4.2: {}
 
-  pdfjs-dist@5.7.284:
+  pdfjs-dist@6.5.438:
     optionalDependencies:
-      '@napi-rs/canvas': 0.1.100
+      '@napi-rs/canvas': 1.2.1
 
   pe-library@0.4.1: {}
 
@@ -3472,7 +3455,7 @@ snapshots:
       retry: 0.12.0
       signal-exit: 3.0.7
 
-  proxy-addr@2.0.7:
+  proxy-addr@2.0.8:
     dependencies:
       forwarded: 0.2.0
       ipaddr.js: 1.9.1
@@ -3789,6 +3772,8 @@ snapshots:
   undici@7.29.1:
     optional: true
 
+  undici@7.30.5: {}
+
   universalify@0.1.2: {}
 
   universalify@2.0.1: {}
@@ -3884,7 +3869,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.21.3: {}
+  ws@8.23.4: {}
 
   xmlbuilder@15.1.1: {}
 
