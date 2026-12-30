@@ -15,7 +15,7 @@
   "height": 1080,
 
   "logLevel": "",
-  "relaxSslCerts": true,
+  "relaxSslCerts": false,
   "transport": "auto",
   "googleGeoApiKey": "",
 

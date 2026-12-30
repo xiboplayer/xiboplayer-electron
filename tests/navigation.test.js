@@ -105,7 +105,7 @@ describe('the window', () => {
 
   it('checks certificates against the CMS set up in this run', async () => {
     const run = await runMain({
-      config: { cmsUrl: '' },
+      config: { cmsUrl: '', relaxSslCerts: true },
       steps: async ({ app, started, ipc, fromPlayer }) => {
         await started();
         const accepted = (url) => {
@@ -119,6 +119,19 @@ describe('the window', () => {
       },
     });
     expect(run.result).toEqual([false, false, true]);
+  });
+
+  it('refuses every invalid certificate unless relaxSslCerts is true', async () => {
+    for (const [relaxSslCerts, handlers] of [[undefined, 0], [false, 0], [true, 1]]) {
+      const run = await runMain({
+        config: { cmsUrl: 'https://cms.example', relaxSslCerts },
+        steps: async ({ app, started }) => {
+          await started();
+          return app.listenerCount('certificate-error');
+        },
+      });
+      expect(run.result).toBe(handlers);
+    }
   });
 
   it('answers only the player page, also after the port setting changed', async () => {

@@ -58,6 +58,21 @@ Configuration file: `~/.config/xiboplayer/electron/config.json`
 
 Omitting `transport` or setting it to any value other than `"xmds"` uses auto-detection.
 
+## TLS Certificates
+
+Certificates are checked, both by the page and by the local server that talks to the CMS. If your CMS uses a self-signed or private certificate, install it on the computer:
+
+```bash
+# Fedora, Rocky
+sudo cp cms.pem /etc/pki/ca-trust/source/anchors/ && sudo update-ca-trust
+# Debian, Ubuntu (the name must end in .crt)
+sudo cp cms.pem /usr/local/share/ca-certificates/cms.crt && sudo update-ca-certificates
+```
+
+Restart the player afterwards. The certificate must be valid for the name in the CMS address.
+
+`"relaxSslCerts": true` accepts invalid certificates of media and stream servers. It never applies to the CMS.
+
 ## GPU Selection
 
 The player auto-detects available GPUs via `/sys/class/drm` and selects the best one for compositing and video decode. It also sets the VA-API driver (`LIBVA_DRIVER_NAME`) to match.
