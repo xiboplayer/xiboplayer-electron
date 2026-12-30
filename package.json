@@ -25,13 +25,13 @@
     "@xiboplayer/proxy": "0.7.23",
     "@xiboplayer/pwa": "0.7.23",
     "@xiboplayer/utils": "0.7.23",
-    "electron-auto-launch": "latest"
+    "electron-auto-launch": "5.0.7"
   },
   "devDependencies": {
-    "@playwright/test": "latest",
-    "electron": "latest",
-    "electron-builder": "latest",
-    "vitest": "latest"
+    "@playwright/test": "1.66.1",
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0",
+    "vitest": "5.1.2"
   },
   "build": {
     "appId": "org.xiboplayer.pwa",

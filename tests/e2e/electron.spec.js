@@ -54,6 +54,16 @@ test('answers the page: version, system information and screenshot', async () =>
   await expect.poll(() => page.evaluate(() => window.electronAPI.captureScreenshot())).toMatch(/^\/9j\//);
 });
 
+test('lets the page capture the screen without a dialog', async () => {
+  const kinds = await page.evaluate(async () => {
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+    const kinds = stream.getTracks().map((track) => track.kind);
+    stream.getTracks().forEach((track) => track.stop());
+    return kinds;
+  });
+  expect(kinds).toContain('video');
+});
+
 test('saves the settings of the setup page and no others', async () => {
   await page.evaluate(() => window.electronAPI.setConfig({ cmsUrl: 'https://test.example.com', allowShellCommands: true }));
   const saved = JSON.parse(fs.readFileSync(path.join(dir, 'config/xiboplayer/electron/config.json'), 'utf8'));

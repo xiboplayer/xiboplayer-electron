@@ -45,7 +45,7 @@ jobs:
   rpm:
     needs: [wait-for-pwa, test]
     if: always() && needs.test.result == 'success'
-    uses: xiboplayer/.github/.github/workflows/build-rpm.yml@2f9f0f369ade9accb7afb1577a61d5a38e2883fc  # main
+    uses: xiboplayer/.github/.github/workflows/build-rpm.yml@45a0e3d030c661bffc44280be3c3506f01b90553  # main
     with:
       package-name: xiboplayer-electron
       build-command: 'pnpm run build:linux'
@@ -61,7 +61,7 @@ jobs:
   deb:
     needs: [wait-for-pwa, test]
     if: always() && needs.test.result == 'success'
-    uses: xiboplayer/.github/.github/workflows/build-deb.yml@9af382cf12830bca426a1a99e4b59532ee72a711  # main
+    uses: xiboplayer/.github/.github/workflows/build-deb.yml@45a0e3d030c661bffc44280be3c3506f01b90553  # main
     with:
       package-name: xiboplayer-electron
       build-command: 'pnpm run build:linux'
@@ -75,7 +75,7 @@ jobs:
 
   release:
     needs: [rpm, deb]
-    uses: xiboplayer/.github/.github/workflows/create-release.yml@9af382cf12830bca426a1a99e4b59532ee72a711  # main
+    uses: xiboplayer/.github/.github/workflows/create-release.yml@45a0e3d030c661bffc44280be3c3506f01b90553  # main
     with:
       package-name: xiboplayer-electron
       description: 'Electron-based Xibo digital signage player with hardware acceleration.'

@@ -88,7 +88,7 @@ describe('the window', () => {
     expect(run.openExternal).toEqual(['https://a.example/']);
   });
 
-  it('gives camera and location to the player only', async () => {
+  it('gives camera, location and screen capture to the player only', async () => {
     const run = await runMain({
       steps: async ({ started, player }) => {
         const { handlers } = await started();
@@ -97,10 +97,10 @@ describe('the window', () => {
           handlers.permission({}, permission, (a) => { answer = a; }, { requestingUrl });
           return answer;
         };
-        return ['media', 'geolocation', 'fullscreen', 'usb'].map((p) => [ask(p, `${player}/player/`), ask(p, 'https://a.example/')]);
+        return ['media', 'geolocation', 'display-capture', 'fullscreen', 'usb'].map((p) => [ask(p, `${player}/player/`), ask(p, 'https://a.example/')]);
       },
     });
-    expect(run.result).toEqual([[true, false], [true, false], [true, true], [false, false]]);
+    expect(run.result).toEqual([[true, false], [true, false], [true, false], [true, true], [false, false]]);
   });
 
   it('checks certificates against the CMS set up in this run', async () => {

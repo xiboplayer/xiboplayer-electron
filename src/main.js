@@ -15,7 +15,7 @@
  * - Session-level CORS headers for direct CMS requests from the renderer
  */
 
-const { app, BrowserWindow, ipcMain, powerSaveBlocker, Menu, Tray, dialog, nativeImage, desktopCapturer } = require('electron');
+const { app, BrowserWindow, ipcMain, powerSaveBlocker, Menu, Tray, dialog, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { exec, execFile } = require('child_process');
@@ -786,20 +786,18 @@ function createWindow() {
   // web sites a layout shows.
   mainWindow.webContents.session.setPermissionRequestHandler((_webContents, permission, callback, details) => {
     const forAnySite = ['mediaKeySystem', 'fullscreen'];
-    const forPlayer = ['geolocation', 'notifications', 'media'];
+    const forPlayer = ['geolocation', 'notifications', 'media', 'display-capture'];
     callback(forAnySite.includes(permission)
       || (forPlayer.includes(permission) && isPlayerUrl(details?.requestingUrl, serverPort)));
   });
 
   // ─── Auto-approve screen capture (no permission dialog) ──────────────
   // If the PWA calls getDisplayMedia() (e.g. before electronAPI is ready),
-  // auto-select the BrowserWindow as the capture source instead of showing
-  // Chrome's screen-sharing picker dialog.
-  mainWindow.webContents.session.setDisplayMediaRequestHandler(async (_request, callback) => {
-    const sources = await desktopCapturer.getSources({ types: ['window'] });
-    // Prefer our own window; fall back to first available source
-    const selfSource = sources.find(s => s.name === mainWindow.getTitle()) || sources[0];
-    callback({ video: selfSource, audio: 'loopback' });
+  // give it the player page itself instead of showing the screen-sharing
+  // picker. Listing the windows of the desktop is not needed for that, and
+  // it never answers where no screen-sharing service runs.
+  mainWindow.webContents.session.setDisplayMediaRequestHandler((_request, callback) => {
+    callback({ video: mainWindow.webContents.mainFrame });
   });
 
   // Application menu — accelerators work on Wayland (unlike globalShortcut)
