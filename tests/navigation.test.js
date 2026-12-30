@@ -41,6 +41,7 @@ describe('addresses', () => {
   it.each([
     ['https://stream.example/a.m3u8', 'https://cms.example/', true],
     ['https://cms.example/file', 'https://cms.example/', false],
+    ['https://cms.example:8443/a.m3u8', 'https://cms.example/', false],
     ['https://localhost/a', 'https://cms.example/', false],
     ['https://127.0.0.1/a', 'https://cms.example/', false],
     ['https://stream.example/a.m3u8', '', false],

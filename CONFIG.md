@@ -69,6 +69,15 @@ sudo cp cms.pem /etc/pki/ca-trust/source/anchors/ && sudo update-ca-trust
 sudo cp cms.pem /usr/local/share/ca-certificates/cms.crt && sudo update-ca-certificates
 ```
 
+On Debian and Ubuntu the page does not read that list. Add the certificate to its own database as well, as the user that runs the player (package `libnss3-tools`):
+
+```bash
+mkdir -p ~/.pki/nssdb
+certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n cms -i cms.pem
+```
+
+Use `-t "P,,"` instead when the file is the certificate of the server itself and not of an authority.
+
 Restart the player afterwards. The certificate must be valid for the name in the CMS address.
 
 `"relaxSslCerts": true` accepts invalid certificates of media and stream servers. It never applies to the CMS.

@@ -7,6 +7,7 @@
  * that talks to the CMS.
  */
 
+const { X509Certificate } = require('crypto');
 const fs = require('fs');
 const tls = require('tls');
 
@@ -17,6 +18,15 @@ const SYSTEM_BUNDLES = [
 ];
 
 const CERTIFICATE = /-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g;
+
+/** One certificate that cannot be read makes Node.js refuse the whole list. */
+function isReadable(certificate) {
+  try {
+    return Boolean(new X509Certificate(certificate));
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Make Node.js trust what the system trusts, besides its own list.
@@ -32,9 +42,10 @@ function trustSystemCertificates(bundles = SYSTEM_BUNDLES) {
     } catch {
       continue;
     }
-    if (!certificates) continue;
+    const usable = certificates?.filter(isReadable) ?? [];
+    if (!usable.length) continue;
     tls.setDefaultCACertificates([
-      ...new Set([...tls.getCACertificates('default'), ...certificates]),
+      ...new Set([...tls.getCACertificates('default'), ...usable]),
     ]);
     return file;
   }

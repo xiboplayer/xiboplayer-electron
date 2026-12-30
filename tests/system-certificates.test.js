@@ -51,4 +51,12 @@ describe('certificates of the system', () => {
     expect((await fetch(url)).status).toBe(200);
     expect(contents(tls.getCACertificates('default'))).toEqual(expect.arrayContaining(contents(own)));
   });
+
+  it('leaves out a damaged certificate and uses the others', async () => {
+    tls.setDefaultCACertificates(own);
+    const damaged = path.join(dir, 'damaged.pem');
+    fs.writeFileSync(damaged, `-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n${fs.readFileSync(path.join(dir, 'cert.pem'))}`);
+    expect(trustSystemCertificates([damaged])).toBe(damaged);
+    expect((await fetch(url)).status).toBe(200);
+  });
 });
