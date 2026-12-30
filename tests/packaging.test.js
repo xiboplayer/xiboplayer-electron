@@ -27,7 +27,8 @@ describe.each(packages)('service in %s', (file) => {
 
 describe('update of a running player', () => {
   it.each(packages.filter((file) => file.endsWith('.spec')))('%s restarts it', (file) => {
-    expect(read(file)).toMatch(/^%postun\n(#.*\n)*%systemd_user_postun_with_restart %\{name\}\.service$/m);
+    const script = read(file).match(/^%posttrans\n([\s\S]*?)^%/m)?.[1]; // %postun would run from the old package
+    expect(script).toMatch(/^ *\/usr\/lib\/systemd\/systemd-update-helper mark-restart-user-units %\{name\}\.service/m);
   });
 
   const postinst = read('deb/build-deb.sh').match(/<< 'POSTINST'\n([\s\S]*?)^POSTINST$/m)[1];

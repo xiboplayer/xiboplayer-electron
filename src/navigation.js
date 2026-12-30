@@ -37,7 +37,7 @@ function mayRelaxCertificate(url, cmsUrl) {
   const cms = parse(cmsUrl);
   if (!target || !cms) return false;
   if (target.hostname === 'localhost' || target.hostname.startsWith('127.')) return false;
-  return target.host !== cms.host;
+  return target.hostname !== cms.hostname;
 }
 
 module.exports = { isPlayerServer, isPlayerUrl, isWebUrl, mayRelaxCertificate };

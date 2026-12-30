@@ -26,6 +26,7 @@ const { loadConfigFile, writeConfigFile } = require('./config-file');
 const { isPlayerServer, isPlayerUrl, isWebUrl, mayRelaxCertificate } = require('./navigation');
 const { watchPage } = require('./page-watch');
 const { createSyncRelay, relayPort } = require('./sync-relay');
+const { trustSystemCertificates } = require('./system-certificates');
 
 const execPromise = promisify(exec);
 const execFilePromise = promisify(execFile);
@@ -352,7 +353,7 @@ const CONFIG_DEFAULTS = {
   preventSleep: true,
   allowShellCommands: false,
   logLevel: '',
-  relaxSslCerts: true,
+  relaxSslCerts: false,
   gpu: 'auto',
   playerApiBase: '',
   width: 1920,
@@ -533,6 +534,10 @@ async function createExpressServer() {
     const cmsId = computeCmsId(config.cmsUrl);
     if (cmsId) pwaConfig.cmsId = cmsId;
   }
+
+  // The local server checks certificates with the list of Node.js: add those installed
+  // on this computer, which the page already accepts.
+  trustSystemCertificates();
 
   // relaxSslCerts is handled by the webContents 'certificate-error' handler
   // (see createWindow) which selectively accepts self-signed certs for media
@@ -739,11 +744,10 @@ function createWindow() {
   console.log('[Session] CORS headers and preflight handling configured');
 
   // ─── Accept invalid certificates for media/stream URLs ──────────────
-  // Digital signage often loads HLS streams or media from servers with
-  // self-signed or expired certificates. Enabled by default (relaxSslCerts: true)
-  // because self-signed certs on media streams are common in signage deployments.
-  // Set to false in config.json to enforce strict SSL for all URLs.
-  // CMS API calls always require valid certificates regardless of this setting.
+  // Off by default: a certificate that this computer does not trust is refused.
+  // "relaxSslCerts": true in config.json accepts any certificate of media and
+  // streams (not of the CMS); installing the certificate is the safer way, see
+  // "TLS Certificates" in CONFIG.md.
   if (config.relaxSslCerts) {
     const certWarned = new Set(); // Deduplicate: warn once per host
 

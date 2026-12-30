@@ -13,7 +13,7 @@
   "width": 960,
   "height": 540,
   "logLevel": "debug",
-  "relaxSslCerts": true,
+  "relaxSslCerts": false,
   "transport": "auto",
   "debug": {
     "consoleLogs": true

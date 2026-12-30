@@ -171,9 +171,15 @@ if [ "$1" -eq 0 ]; then
         /usr/sbin/update-alternatives --remove xiboplayer %{_bindir}/%{name} 2>/dev/null || true
 fi
 
+%posttrans
+# After an update a running player must not go on with the old version. This runs from
+# the new package, so it also works when the old one did not restart anything. Only
+# players that are running are restarted.
+if [ -x /usr/lib/systemd/systemd-update-helper ]; then
+    /usr/lib/systemd/systemd-update-helper mark-restart-user-units %{name}.service || :
+fi
+
 %postun
-# After an update a running player must not go on with the old version
-%systemd_user_postun_with_restart %{name}.service
 if [ $1 -eq 0 ] ; then
     touch --no-create %{_datadir}/icons/hicolor &>/dev/null
     gtk-update-icon-cache %{_datadir}/icons/hicolor &>/dev/null || :

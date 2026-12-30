@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- **The certificate of the CMS is always checked**, also by the local server that talks to it. Before upgrading a player whose CMS has a self-signed or private certificate, install that certificate on the computer: see "TLS Certificates" in CONFIG.md. `relaxSslCerts` is only for media and stream servers, and no longer for another port of the CMS host.
+
 ## 0.7.12 (2026-04-02)
 
 ### Bug Fixes
