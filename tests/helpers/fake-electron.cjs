@@ -104,7 +104,6 @@ const electron = {
   Tray: class { setContextMenu(menu) { this.menu = trayMenu = menu; } setToolTip() {} },
   dialog: { showErrorBox: (title) => { calls.dialogs.push(title); } },
   shell: { openExternal: (url) => { calls.openExternal.push(url); } },
-  desktopCapturer: { getSources: async () => [] },
   nativeImage: {},
 };
 const load = Module._load;
