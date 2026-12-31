@@ -13,7 +13,7 @@
 %global __provides_exclude_from ^%{_libdir}/xiboplayer-electron/.*$
 
 Name:           xiboplayer-electron
-Version:        0.7.26
+Version:        0.7.27
 Release:        1%{?dist}
 Summary:        Xibo digital signage player (Electron)
 
@@ -176,6 +176,29 @@ if [ $1 -eq 0 ] ; then
 fi
 
 %changelog
+* Thu Dec 31 2026 Pau Aliagas <pau@xiboplayer.org> - 0.7.27-1
+- @xiboplayer/* 0.7.27
+- fix: start a layout only when the files of its widgets are here, so that no widget is missing
+- fix: a layout whose time is over keeps its last picture until the next one is ready
+- fix: keep the rotation going when a layout cannot be shown
+- fix: keep a complete video file when its playback fails, instead of downloading it again
+- fix: keep a looping video going, and show a widget that arrives late
+- fix: play a layout pushed by the CMS until its time is over, then go on with the schedule
+- fix: a layout that the CMS puts in the queue waits for its turn
+- fix: send the CMS the screenshot that it asks for
+- fix: run widgets only while they are seen
+- fix: count every finished play exactly once, also the play that is cut when the player stops
+- fix: keep CSS files in which the CMS put its own links, so that texts use the fonts of the CMS
+- fix: PDFs with photographs need much less memory without a graphics card
+- fix: the pages of a PDF follow each other without a white gap, each for its full time
+- fix: each display shows its own layout of a synchronised event, and a single layout starts again on all of them together
+- fix: a screen joins the lead of its own CMS, and the lead can change without a restart
+- fix: say on an empty screen what the player waits for
+- fix: save settings that come without the CMS address
+- fix: answer a request for a part of a large file with the right bytes
+- fix(electron): start the player with the Chromium sandbox
+- fix(chromium): keep the browser's limit on history calls
+
 * Thu Dec 31 2026 Pau Aliagas <pau@xiboplayer.org> - 0.7.26-1
 - @xiboplayer/* 0.7.26
 - fix: show a layout that changed in the CMS under the same number
