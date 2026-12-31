@@ -70,6 +70,12 @@ cp -a * %{buildroot}%{_libdir}/%{name}/
 # Wrapper script
 install -Dm755 /dev/stdin %{buildroot}%{_bindir}/%{name} << 'WRAPPER'
 #!/bin/bash
+# Chromium ends at once where it cannot set up its sandbox, and always as root:
+# a screen which plays without the sandbox is better than a black one
+if [ "$EUID" -eq 0 ] || ! unshare --map-current-user --pid --net --fork true 2>/dev/null; then
+    echo "WARNING: no user namespaces here, the player starts without the Chromium sandbox" >&2
+    set -- --no-sandbox "$@"
+fi
 exec %{_libdir}/xiboplayer-electron/xiboplayer "$@"
 WRAPPER
 
@@ -131,7 +137,7 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=simple
-ExecStart=%{_bindir}/xiboplayer-electron --no-sandbox
+ExecStart=%{_bindir}/xiboplayer-electron
 Restart=always
 RestartSec=5
 Environment=NODE_ENV=production
