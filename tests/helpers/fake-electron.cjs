@@ -30,6 +30,16 @@ if (opts.machine) {
   os.cpus = () => Array(opts.machine.cpus).fill({});
 }
 
+// The graphics cards of the test and not those of this machine
+if (opts.drmDir) {
+  const SYSTEM = '/sys/class/drm';
+  for (const name of ['readdirSync', 'readFileSync', 'readlinkSync', 'realpathSync']) {
+    const real = fs[name];
+    fs[name] = (file, ...rest) => real(
+      String(file).startsWith(SYSTEM) ? opts.drmDir + String(file).slice(SYSTEM.length) : file, ...rest);
+  }
+}
+
 const calls = { exit: null, quit: 0, relaunches: 0, autoLaunch: null, dialogs: [], openExternal: [], loads: [], reloads: 0, shown: 0, killed: 0, sent: [], js: [], switches: {}, result: undefined };
 process.on('exit', (code) => {
   fs.writeSync(1, `\nRESULT:${JSON.stringify({ ...calls, code })}\n`);

@@ -27,6 +27,24 @@ export function freePort() {
 
 const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
 
+/** Lays out graphics cards as the kernel does under /sys/class/drm */
+function fakeCards(dir, gpus) {
+  const drmDir = path.join(dir, 'drm');
+  fs.mkdirSync(drmDir);
+  gpus.forEach(({ vendor, display = true }, i) => {
+    const device = path.join(dir, `gpu${i}`);
+    fs.mkdirSync(device);
+    fs.writeFileSync(path.join(device, 'vendor'), `${vendor}\n`);
+    fs.writeFileSync(path.join(device, 'device'), '0x0001\n');
+    for (const name of [`card${i}`, `renderD${128 + i}`]) {
+      fs.mkdirSync(path.join(drmDir, name));
+      fs.symlinkSync(device, path.join(drmDir, name, 'device'));
+    }
+    if (display) fs.mkdirSync(path.join(drmDir, `card${i}-HDMI-A-1`));
+  });
+  return drmDir;
+}
+
 /**
  * @param {Object} o
  * @param {Object|string} [o.config] - config.json content (a string is written as is)
@@ -36,6 +54,7 @@ const read = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : nu
  * @param {number} [o.speed] - divide every timer delay by this
  * @param {boolean} [o.lock] - false: another copy holds the instance lock
  * @param {{ ramGB: number, cpus: number }} [o.machine] - pretend to run on this machine
+ * @param {{ vendor: string, display?: boolean }[]} [o.gpus] - the graphics cards of the machine
  * @param {boolean} [o.bySystemd] - started by systemd
  * @param {string} [o.service] - systemd user service that is enabled
  * @param {boolean} [o.captureHangs] - screenshots never return
@@ -73,7 +92,7 @@ export async function runMain(o = {}) {
         ...o.env,
         RUN_MAIN_OPTIONS: JSON.stringify({
           args: [...(o.args || []), `--pwa-path=${pwa}`, `--port=${port}`],
-          port, speed: o.speed, lock: o.lock, captureHangs: o.captureHangs, machine: o.machine, bySystemd: o.bySystemd, arg: o.arg,
+          port, speed: o.speed, lock: o.lock, captureHangs: o.captureHangs, machine: o.machine, drmDir: o.gpus && fakeCards(dir, o.gpus), bySystemd: o.bySystemd, arg: o.arg,
           steps: String(o.steps || (async ({ started }) => { await started(); })),
         }),
       },
