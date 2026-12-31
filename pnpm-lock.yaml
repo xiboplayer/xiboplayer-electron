@@ -9,14 +9,14 @@ importers:
   .:
     dependencies:
       '@xiboplayer/proxy':
-        specifier: 0.7.25
-        version: 0.7.25
+        specifier: 0.7.26
+        version: 0.7.26
       '@xiboplayer/pwa':
-        specifier: 0.7.25
-        version: 0.7.25
+        specifier: 0.7.26
+        version: 0.7.26
       '@xiboplayer/utils':
-        specifier: 0.7.25
-        version: 0.7.25
+        specifier: 0.7.26
+        version: 0.7.26
       electron-auto-launch:
         specifier: 5.0.7
         version: 5.0.7
@@ -382,59 +382,59 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
-  '@xiboplayer/cache@0.7.25':
-    resolution: {integrity: sha512-4XNANEcvOPPq7xQclpE+BPWvY6vZlxuP4IGaSXn+AalPDk0Az8SAdNECoRq0TVxGLZ2anFVjGxD8p5WevYQ9zw==}
+  '@xiboplayer/cache@0.7.26':
+    resolution: {integrity: sha512-xXwzPAEuZw0AoFiY/wji1JbANdpGkp8njktzTQ6Af6hp0YjcxNch6GlqtWbmbJxN6LxRubmoscyeHElgcwxwDw==}
 
-  '@xiboplayer/core@0.7.25':
-    resolution: {integrity: sha512-1t4VUAiTjW64Vm4uvtIA5ZQF9KJqf5s5Kr4AJPUQp1uzmx9JrVT+EL954C7Lns6WdcK+ixmYU45lzcwn4bwgng==}
+  '@xiboplayer/core@0.7.26':
+    resolution: {integrity: sha512-OzQU+lvTLG0yT+kq2T2R2+oUUv02LEaDMANj/llqtLxrOfUnx2d0sgGfZdS7RRv6a1MOdAyaL9eE2KUpjSR4rQ==}
     peerDependencies:
-      '@xiboplayer/cache': 0.7.25
-      '@xiboplayer/renderer': 0.7.25
-      '@xiboplayer/schedule': 0.7.25
-      '@xiboplayer/xmds': 0.7.25
+      '@xiboplayer/cache': 0.7.26
+      '@xiboplayer/renderer': 0.7.26
+      '@xiboplayer/schedule': 0.7.26
+      '@xiboplayer/xmds': 0.7.26
 
-  '@xiboplayer/crypto@0.7.25':
-    resolution: {integrity: sha512-ZgABacXoRWxTOQmfHB0V7QbcDvnkOWtyG4T4Ps6adpEI1ObOfINWz+zyynXr8pzzJXaWgQj9McEzhs+JJ7LLJw==}
+  '@xiboplayer/crypto@0.7.26':
+    resolution: {integrity: sha512-5Py81nYHclj1eORWuoHqLZWcPgNo8zf6XB4W6/HPwmIeSkt7IRac65DSon509gOveHSTyPKP8WWYfc8x2nUc5g==}
 
-  '@xiboplayer/datasource@0.7.25':
-    resolution: {integrity: sha512-Fln75dYDJl/SLN0ECDj3ig9LEDpuWv9n41u7ejl1FFqVVcJ8T/G48lQoksVAJOMJpGjkUxkwGahMlmsvSrJH9g==}
+  '@xiboplayer/datasource@0.7.26':
+    resolution: {integrity: sha512-K/nFJKQrx1QSihjyj5jXxa5TOk3dOjXQshFpj7e8+lR1EwkqXIh7PNjnJ5SfaSq4T+dsl10gPajJPWVv1DQxHA==}
 
-  '@xiboplayer/expr@0.7.25':
-    resolution: {integrity: sha512-DJarZufgSSZINocYTWF5STDmX1wTaqSyHFUyXTRMYSqhlbzixCJWYJSizhUUm3QlqZ3Osst7DAmOoADbrYL12w==}
+  '@xiboplayer/expr@0.7.26':
+    resolution: {integrity: sha512-qayzNWOB/FkNWVkaDKg+AqF5XM3i2yPtFbczqBHEzzrv3OLNBcG2FI/pwzMX2RnDX5J0WORPrfH3tiPxVc4qSg==}
 
-  '@xiboplayer/proxy@0.7.25':
-    resolution: {integrity: sha512-O9zMsSmPoE4Pva3rLDcSts4Dn2GmTi4vlB7X+0EEjBpLp6mhWzxABJbHmg3JWJLMOx1tHdLMxx/CEazx18dB+Q==}
+  '@xiboplayer/proxy@0.7.26':
+    resolution: {integrity: sha512-rJ1cDrxo3q33QHBV36jqFvgkA2h3MLMPgiukHDYhVypLDbP0XLzW7VrxxqAKbnKRZ5d6yKrGsKK2Avy/VnQMBg==}
     hasBin: true
 
-  '@xiboplayer/pwa@0.7.25':
-    resolution: {integrity: sha512-RQhTxXGPycglVq43UvxlFKqblGN6vVyvTLuz8mvMdo4odIFA1aWYfXG9EwuK8lN4SGRVRL7KnKyLt/GOrKDAmg==}
+  '@xiboplayer/pwa@0.7.26':
+    resolution: {integrity: sha512-Al/RiSB0Txc1BWUpvaL48CF8fl/k4UwOgGAXf3e8bNUB72LR6QVQ0xgRZvTb8n3mN/dR3tQMFzCqqvEG4oEnYg==}
 
-  '@xiboplayer/renderer@0.7.25':
-    resolution: {integrity: sha512-C+vufIESKsNPGppwEw+CIM4AowmV1wtO7bYif8JBZPh/fl2tus2RGk8RzzEZ0W1txkaW9Vng0BvG8kpBXlqPow==}
+  '@xiboplayer/renderer@0.7.26':
+    resolution: {integrity: sha512-1xHd1sDfOvQEpjtkZ934W7YAYTKuJufNvt6/cbvMz/B2v5MdA5dk5cES/HmzbmhsQ8AwHAYBeJS+LogFZdMm4Q==}
 
-  '@xiboplayer/schedule@0.7.25':
-    resolution: {integrity: sha512-l4XAWS1Vc+k0+hBDe55W+Ol8RqRjSNAidvV+A7WJTAyHBnugfpzzt/+c6xseFiSzunu8olcUyGvutbCVI7xERw==}
+  '@xiboplayer/schedule@0.7.26':
+    resolution: {integrity: sha512-7BHRL1Rk392RIosq11Dg7MfEwnJ8kGd6pYx1oS21EurCTgtDpsO3KGkXEARGULIGh1wPaDMayPZ+CYVdsqR4+Q==}
 
-  '@xiboplayer/settings@0.7.25':
-    resolution: {integrity: sha512-dITBM76e2M0L7RfgAa2tiFIGAG9edhzPb+lPk46nHsPbpc5eJf7k2Onu+A69NSzpOjrPI5rFz2dGWywy3uc6EQ==}
+  '@xiboplayer/settings@0.7.26':
+    resolution: {integrity: sha512-uLjokm9Nd8nSoy+LBRMhik1utT+qfn2t5mhnY/7XuVlINlpHJ9MHBa6xvZ+/GswBDve0oIJx1pUeyk77yZV0tQ==}
 
-  '@xiboplayer/stats@0.7.25':
-    resolution: {integrity: sha512-d7mbsPrBiL2sfE8qmDHjXDB+/7fAGTXHKB/LAFAv5DhEdXEDJLO20Hc2f/ta0TWB5bwAqhQmip9Fd8qie5FTkQ==}
+  '@xiboplayer/stats@0.7.26':
+    resolution: {integrity: sha512-fYY88NssI8dcgcqhWZVCE6EMh8Hg8+m7PgXrgH/dCXIzsbWaN2QbIQGxEVvEq32zWxIKqDd/Ki3tE7i+bJerQQ==}
 
-  '@xiboplayer/sw@0.7.25':
-    resolution: {integrity: sha512-TShhjnZuF0UDUkGLnqKPE8Pmq9BoYfPxmtnRLrBG9iXsqsW8G+Dkj/9w1x/bt/cDpp0jAmDyYs0TrGov1Uiaew==}
+  '@xiboplayer/sw@0.7.26':
+    resolution: {integrity: sha512-RwK9ejx3g79jDX/o+I3i1EDSgGkz8OjkVxYDh2sCWoqqyHKjKq01peIaQaGPABVuu6mIVE2H0jVj6OXuBmhUEQ==}
 
-  '@xiboplayer/sync@0.7.25':
-    resolution: {integrity: sha512-4z4DBJdK4yqSasMWRHGqmXCHafP45qZ8VdTZTJdBWRQ0oRfBB4EdNoIG87rh4oJejd+HZ+e97qS39BjVwaMUug==}
+  '@xiboplayer/sync@0.7.26':
+    resolution: {integrity: sha512-2QKAHGClHFoqVXOv3CgdadmObq+mwft7ny+nNX8WiPQE6quLSanurIlOW0hPdjhPNCV9ROSANwE3rVLdXfVleg==}
 
-  '@xiboplayer/utils@0.7.25':
-    resolution: {integrity: sha512-SLATyEg6o+6lsVYlI5HGDbTZApdqSpEwk0a1ld2T2Gwm+mv+/J4geV5xjDznAxXiaoVHOwLy7Jc9+Vt+qhpyjw==}
+  '@xiboplayer/utils@0.7.26':
+    resolution: {integrity: sha512-FiyX2rsoIXONpadpFnvqVx3NqLUkdk9rYSeSkI998K3iIhE4sWPFZW2bJYdKzrFHrr052rR2s99VpVus/TGCcA==}
 
-  '@xiboplayer/xmds@0.7.25':
-    resolution: {integrity: sha512-c7HzBRUWLw6xTiUwQjS5Hd4KyxIdupjgsmC48X/JonFO/S30LPZYbnWUS26ga3sW5a5sAFMqY6gj238pBgqAjQ==}
+  '@xiboplayer/xmds@0.7.26':
+    resolution: {integrity: sha512-IHAJ2fmZDIsHkrdAUP6s/ooFAAZ8U+61di0FnDwUSPOYCTi/bUrw4bmHtDxe0b6hrOkPMbGsjUqeoP36RpWZ0A==}
 
-  '@xiboplayer/xmr@0.7.25':
-    resolution: {integrity: sha512-fWrmWPvgbyj9pgJ9UWt39b66cJMS33QXhpuJGYhqB04pqUw8HVyuK3B7vjSMM4yKl8IxbwqPcKkkDQYT6k8oFw==}
+  '@xiboplayer/xmr@0.7.26':
+    resolution: {integrity: sha512-/ixZi9OnlOVgEO7pUwiOHm2Mk4959Qw0VID9ET3bOXVFoL/pmbYiS6zMu5RiYGUCh13PaE2ZGo7x8U6dshbfwA==}
 
   '@xmldom/xmldom@0.8.15':
     resolution: {integrity: sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==}
@@ -2246,32 +2246,32 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
-  '@xiboplayer/cache@0.7.25':
+  '@xiboplayer/cache@0.7.26':
     dependencies:
-      '@xiboplayer/utils': 0.7.25
+      '@xiboplayer/utils': 0.7.26
       spark-md5: 3.0.2
 
-  '@xiboplayer/core@0.7.25(@xiboplayer/cache@0.7.25)(@xiboplayer/renderer@0.7.25)(@xiboplayer/schedule@0.7.25)(@xiboplayer/xmds@0.7.25)':
+  '@xiboplayer/core@0.7.26(@xiboplayer/cache@0.7.26)(@xiboplayer/renderer@0.7.26)(@xiboplayer/schedule@0.7.26)(@xiboplayer/xmds@0.7.26)':
     dependencies:
-      '@xiboplayer/cache': 0.7.25
-      '@xiboplayer/renderer': 0.7.25
-      '@xiboplayer/schedule': 0.7.25
-      '@xiboplayer/utils': 0.7.25
-      '@xiboplayer/xmds': 0.7.25
+      '@xiboplayer/cache': 0.7.26
+      '@xiboplayer/renderer': 0.7.26
+      '@xiboplayer/schedule': 0.7.26
+      '@xiboplayer/utils': 0.7.26
+      '@xiboplayer/xmds': 0.7.26
 
-  '@xiboplayer/crypto@0.7.25': {}
+  '@xiboplayer/crypto@0.7.26': {}
 
-  '@xiboplayer/datasource@0.7.25':
+  '@xiboplayer/datasource@0.7.26':
     dependencies:
-      '@xiboplayer/utils': 0.7.25
+      '@xiboplayer/utils': 0.7.26
 
-  '@xiboplayer/expr@0.7.25':
+  '@xiboplayer/expr@0.7.26':
     dependencies:
       fzstd: 0.1.1
 
-  '@xiboplayer/proxy@0.7.25':
+  '@xiboplayer/proxy@0.7.26':
     dependencies:
-      '@xiboplayer/utils': 0.7.25
+      '@xiboplayer/utils': 0.7.26
       bonjour-service: 1.4.4
       cors: 2.8.6
       express: 5.3.0
@@ -2282,64 +2282,64 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@xiboplayer/pwa@0.7.25':
+  '@xiboplayer/pwa@0.7.26':
     dependencies:
-      '@xiboplayer/cache': 0.7.25
-      '@xiboplayer/core': 0.7.25(@xiboplayer/cache@0.7.25)(@xiboplayer/renderer@0.7.25)(@xiboplayer/schedule@0.7.25)(@xiboplayer/xmds@0.7.25)
-      '@xiboplayer/crypto': 0.7.25
-      '@xiboplayer/datasource': 0.7.25
-      '@xiboplayer/expr': 0.7.25
-      '@xiboplayer/renderer': 0.7.25
-      '@xiboplayer/schedule': 0.7.25
-      '@xiboplayer/settings': 0.7.25
-      '@xiboplayer/stats': 0.7.25
-      '@xiboplayer/sw': 0.7.25
-      '@xiboplayer/sync': 0.7.25
-      '@xiboplayer/utils': 0.7.25
-      '@xiboplayer/xmds': 0.7.25
-      '@xiboplayer/xmr': 0.7.25
+      '@xiboplayer/cache': 0.7.26
+      '@xiboplayer/core': 0.7.26(@xiboplayer/cache@0.7.26)(@xiboplayer/renderer@0.7.26)(@xiboplayer/schedule@0.7.26)(@xiboplayer/xmds@0.7.26)
+      '@xiboplayer/crypto': 0.7.26
+      '@xiboplayer/datasource': 0.7.26
+      '@xiboplayer/expr': 0.7.26
+      '@xiboplayer/renderer': 0.7.26
+      '@xiboplayer/schedule': 0.7.26
+      '@xiboplayer/settings': 0.7.26
+      '@xiboplayer/stats': 0.7.26
+      '@xiboplayer/sw': 0.7.26
+      '@xiboplayer/sync': 0.7.26
+      '@xiboplayer/utils': 0.7.26
+      '@xiboplayer/xmds': 0.7.26
+      '@xiboplayer/xmr': 0.7.26
       html2canvas: 1.4.1
 
-  '@xiboplayer/renderer@0.7.25':
+  '@xiboplayer/renderer@0.7.26':
     dependencies:
-      '@xiboplayer/cache': 0.7.25
-      '@xiboplayer/expr': 0.7.25
-      '@xiboplayer/schedule': 0.7.25
-      '@xiboplayer/utils': 0.7.25
+      '@xiboplayer/cache': 0.7.26
+      '@xiboplayer/expr': 0.7.26
+      '@xiboplayer/schedule': 0.7.26
+      '@xiboplayer/utils': 0.7.26
       pdfjs-dist: 6.5.438
 
-  '@xiboplayer/schedule@0.7.25':
+  '@xiboplayer/schedule@0.7.26':
     dependencies:
-      '@xiboplayer/utils': 0.7.25
+      '@xiboplayer/utils': 0.7.26
 
-  '@xiboplayer/settings@0.7.25':
+  '@xiboplayer/settings@0.7.26':
     dependencies:
-      '@xiboplayer/utils': 0.7.25
+      '@xiboplayer/utils': 0.7.26
 
-  '@xiboplayer/stats@0.7.25':
+  '@xiboplayer/stats@0.7.26':
     dependencies:
-      '@xiboplayer/utils': 0.7.25
+      '@xiboplayer/utils': 0.7.26
 
-  '@xiboplayer/sw@0.7.25':
+  '@xiboplayer/sw@0.7.26':
     dependencies:
-      '@xiboplayer/cache': 0.7.25
-      '@xiboplayer/utils': 0.7.25
+      '@xiboplayer/cache': 0.7.26
+      '@xiboplayer/utils': 0.7.26
 
-  '@xiboplayer/sync@0.7.25':
+  '@xiboplayer/sync@0.7.26':
     dependencies:
-      '@xiboplayer/utils': 0.7.25
+      '@xiboplayer/utils': 0.7.26
 
-  '@xiboplayer/utils@0.7.25':
+  '@xiboplayer/utils@0.7.26':
     dependencies:
-      '@xiboplayer/crypto': 0.7.25
+      '@xiboplayer/crypto': 0.7.26
 
-  '@xiboplayer/xmds@0.7.25':
+  '@xiboplayer/xmds@0.7.26':
     dependencies:
-      '@xiboplayer/utils': 0.7.25
+      '@xiboplayer/utils': 0.7.26
 
-  '@xiboplayer/xmr@0.7.25':
+  '@xiboplayer/xmr@0.7.26':
     dependencies:
-      '@xiboplayer/utils': 0.7.25
+      '@xiboplayer/utils': 0.7.26
 
   '@xmldom/xmldom@0.8.15': {}
 

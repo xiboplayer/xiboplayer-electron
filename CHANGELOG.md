@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.26 (2026-12-31)
+
+- @xiboplayer/* 0.7.26
+- fix: show a layout that changed in the CMS under the same number, without a restart
+- feat: obey the display setting "Expire Modified Layouts"
+
 ## 0.7.25 (2026-12-30)
 
 - @xiboplayer/* 0.7.25
