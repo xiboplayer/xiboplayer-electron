@@ -43,11 +43,20 @@ echo "==> Installing files..."
 
 # Copy Electron app bundle
 cp -a "$ELECTRON_DIR/dist-packages/$LINUX_UNPACKED/"* "$PKGDIR/usr/lib/xiboplayer/"
+# Ubuntu restricts user namespaces: the sandbox needs its setuid helper there
+chmod 4755 "$PKGDIR/usr/lib/xiboplayer/chrome-sandbox"
 
 # Wrapper script
 cat > "$PKGDIR/usr/bin/xiboplayer" << 'WRAPPER'
 #!/bin/bash
 # xiboplayer (Electron) — launcher
+# Chromium ends at once where it cannot set up its sandbox, and always as root:
+# a screen which plays without the sandbox is better than a black one.
+# The variable and descriptor 7 are what Chromium starts its helper with
+if [ "$EUID" -eq 0 ] || ! SBX_CHROME_API_RQ=1 /usr/lib/xiboplayer/chrome-sandbox /bin/true 7</dev/null >/dev/null 2>&1; then
+    echo "WARNING: chrome-sandbox does not work here, the player starts without the Chromium sandbox" >&2
+    set -- --no-sandbox "$@"
+fi
 exec /usr/lib/xiboplayer/xiboplayer "$@"
 WRAPPER
 chmod 755 "$PKGDIR/usr/bin/xiboplayer"
@@ -94,7 +103,7 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/xiboplayer --no-sandbox
+ExecStart=/usr/bin/xiboplayer
 Restart=always
 RestartSec=10
 Environment=NODE_ENV=production

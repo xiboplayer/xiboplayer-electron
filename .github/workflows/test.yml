@@ -17,9 +17,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      # As in the package builds: at release time the new @xiboplayer/* versions
-      # are not in the lockfile yet
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - run: pnpm test
       # Reported but not yet required: these need a first run on this runner
       - run: xvfb-run -a pnpm run test:e2e
