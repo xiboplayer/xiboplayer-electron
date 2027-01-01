@@ -52,7 +52,7 @@ jobs:
       rpm-spec: 'rpm/xiboplayer-electron.spec'
       rpm-script: 'rpm/build-rpm.sh'
       rpm-output-dir: dist-packages
-      fedora-matrix: '["44", "45"]'
+      fedora-matrix: '["45"]'
       arch-matrix: '["x86_64", "aarch64"]'
       gpg-sign: true
       publish-to-repo: true
