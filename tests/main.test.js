@@ -75,3 +75,38 @@ describe('memory tuning', () => {
     expect(switches['num-raster-threads']).toBe(String(threads));
   });
 });
+
+describe('graphics card', () => {
+  const INTEL = { vendor: '0x8086' };
+  const NVIDIA = { vendor: '0x10de' };
+  const VIRTIO = { vendor: '0x1af4' };
+
+  it('draws with the card that has the display', async () => {
+    const { switches } = await runMain({ gpus: [{ ...NVIDIA, display: false }, INTEL] });
+    expect(switches['render-node-override']).toBe('/dev/dri/renderD129');
+    expect(switches['enable-gpu-rasterization']).toBe(true);
+    expect(switches).not.toHaveProperty('disable-gpu');
+  });
+
+  it.each([
+    ['the command line', { args: ['--gpu=intel'] }],
+    ['the environment', { env: { XIBO_GPU: 'intel' } }],
+    ['config.json', { config: { cmsUrl: 'https://cms.invalid', cmsKey: 'k', displayName: 'd', gpu: 'intel' } }],
+  ])('takes the card named in %s', async (_, options) => {
+    const { switches } = await runMain({ gpus: [NVIDIA, INTEL], ...options });
+    expect(switches['render-node-override']).toBe('/dev/dri/renderD129');
+  });
+
+  it.each([['0x1af4'], ['0x1234'], ['0x15ad']])('draws in software in a virtual machine (%s)', async (vendor) => {
+    const { switches } = await runMain({ gpus: [{ vendor }] });
+    expect(switches).toMatchObject({ 'disable-gpu': true, 'disable-gpu-compositing': true, 'disable-gpu-rasterization': true });
+    expect(switches).not.toHaveProperty('render-node-override');
+    expect(switches).not.toHaveProperty('enable-gpu-rasterization');
+  });
+
+  it('uses the card of a virtual machine when it is forced', async () => {
+    const { switches } = await runMain({ gpus: [VIRTIO], env: { XIBOPLAYER_FORCE_GPU: '1' } });
+    expect(switches['render-node-override']).toBe('/dev/dri/renderD128');
+    expect(switches).not.toHaveProperty('disable-gpu');
+  });
+});
